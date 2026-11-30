@@ -1936,6 +1936,10 @@ button.borrow-btn {
     gap: 16px;
 }
 
+.approved-borrowers-panel {
+    grid-column: 1 / -1;
+}
+
 .borrow-request-panel {
     min-width: 0;
     padding: 18px;
@@ -1958,6 +1962,10 @@ button.borrow-btn {
     color: var(--text-muted);
     font-size: 14px;
     overflow-wrap: anywhere;
+}
+
+.borrow-request-list-warning {
+    color: #92400e;
 }
 
 .borrow-request-card {
@@ -2054,6 +2062,10 @@ body.dark-mode .borrow-dashboard-feedback.error {
 body.dark-mode .borrow-request-status.status-pending {
     color: #fde68a;
     background: #713f12;
+}
+
+body.dark-mode .borrow-request-list-warning {
+    color: #fde68a;
 }
 
 body.dark-mode .borrow-request-status.status-approved {
