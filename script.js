@@ -1,9 +1,14 @@
 // dark mode toggle
 const themeButton = document.getElementById("themeToggle");
+const darkModeEnabled = localStorage.getItem("hiraHubDarkMode") === "true";
+
+document.body.classList.toggle("dark-mode", darkModeEnabled);
 
 if (themeButton) {
+    themeButton.checked = darkModeEnabled;
     themeButton.addEventListener("change", function() {
         document.body.classList.toggle("dark-mode", themeButton.checked);
+        localStorage.setItem("hiraHubDarkMode", themeButton.checked);
     });
 }
 
