@@ -46,9 +46,16 @@
                     </span>
                 </label>
 
-                <a href="login.html" class="sign-in-button">
+                <a href="login.html" class="sign-in-button auth-sign-in">
                     Sign In
                 </a>
+                <a href="dashboard.html" class="sign-in-button auth-account" hidden>
+                    My Account
+                </a>
+                <button type="button" class="sign-in-button auth-sign-out" hidden>
+                    Sign Out
+                </button>
+                <span class="auth-status" role="status" aria-live="polite" hidden></span>
             </div>
 
         </nav>
@@ -104,14 +111,14 @@
             <!-- opens browse page with selected category -->
             <div class="category-grid">
 
-                <a href="browse.html?category=Writing%20%26%20Paper" class="category-card">
-                    <img src="images/pen.png" alt="Writing & Paper" class="category-icon-img">
-                    <span>Writing & Paper</span>
+                <a href="browse.html?category=Writing%20Materials" class="category-card">
+                    <img src="images/pen.png" alt="Writing Materials" class="category-icon-img">
+                    <span>Writing Materials</span>
                 </a>
 
-                <a href="browse.html?category=Math%20%26%20Science%20Gear" class="category-card">
-                    <img src="images/cal.png" alt="Math & Science Gear" class="category-icon-img">
-                    <span>Math & Science Gear</span>
+                <a href="browse.html?category=Math%20%26%20Science" class="category-card">
+                    <img src="images/cal.png" alt="Math & Science" class="category-icon-img">
+                    <span>Math & Science</span>
                 </a>
 
                 <a href="browse.html?category=Arts%20%26%20Crafts" class="category-card">
@@ -119,9 +126,9 @@
                     <span>Arts & Crafts</span>
                 </a>
 
-                <a href="browse.html?category=Filing%20%26%20Organization" class="category-card">
-                    <img src="images/folder.png" alt="Filing & Organization" class="category-icon-img">
-                    <span>Filing & Organization</span>
+                <a href="browse.html?category=Organizers" class="category-card">
+                    <img src="images/folder.png" alt="Organizers" class="category-icon-img">
+                    <span>Organizers</span>
                 </a>
 
                 <a href="browse.html" class="category-card">
@@ -177,9 +184,9 @@
                 <article class="supply-card">
                     <div class="supply-icon" aria-hidden="true">🧮</div>
                     <h3>Casio fx-991ES Plus Scientific Calculator</h3>
-                    <span class="supply-category">Math &amp; Science Gear</span>
+                    <span class="supply-category">Math &amp; Science</span>
                     <span class="supply-status">Available</span>
-                    <a class="supply-link" href="browse.html?category=Math%20%26%20Science%20Gear">View Details →</a>
+                    <a class="supply-link" href="browse.html?category=Math%20%26%20Science">View Details →</a>
                 </article>
 
                 <article class="supply-card">
@@ -201,9 +208,9 @@
                 <article class="supply-card">
                     <div class="supply-icon" aria-hidden="true">🥼</div>
                     <h3>General Chemistry Lab Gown</h3>
-                    <span class="supply-category">Math &amp; Science Gear</span>
+                    <span class="supply-category">Math &amp; Science</span>
                     <span class="supply-status">Available</span>
-                    <a class="supply-link" href="browse.html?category=Math%20%26%20Science%20Gear">View Details →</a>
+                    <a class="supply-link" href="browse.html?category=Math%20%26%20Science">View Details →</a>
                 </article>
             </div>
         </section>
@@ -291,6 +298,9 @@
     </footer>
 
 <!-- js file -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="auth-navbar.js"></script>
     <script src="script.js"></script>
 
 </body>

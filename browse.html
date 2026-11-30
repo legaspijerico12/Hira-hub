@@ -55,9 +55,16 @@
                     </span>
                 </label>
 
-                <a href="login.html" class="sign-in-button">
+                <a href="login.html" class="sign-in-button auth-sign-in">
                     Sign In
                 </a>
+                <a href="dashboard.html" class="sign-in-button auth-account" hidden>
+                    My Account
+                </a>
+                <button type="button" class="sign-in-button auth-sign-out" hidden>
+                    Sign Out
+                </button>
+                <span class="auth-status" role="status" aria-live="polite" hidden></span>
             </div>
 
         </nav>
@@ -85,14 +92,14 @@
 
             <div class="category-grid">
 
-                <a href="#materialsGrid" class="category-card" data-category="Writing & Paper">
-                    <img src="images/pen.png" alt="Writing & Paper" class="category-icon-img">
-                    <span>Writing & Paper</span>
+                <a href="#materialsGrid" class="category-card" data-category="Writing Materials">
+                    <img src="images/pen.png" alt="Writing Materials" class="category-icon-img">
+                    <span>Writing Materials</span>
                 </a>
 
-                <a href="#materialsGrid" class="category-card" data-category="Math & Science Gear">
-                    <img src="images/cal.png" alt="Math & Science Gear" class="category-icon-img">
-                    <span>Math & Science Gear</span>
+                <a href="#materialsGrid" class="category-card" data-category="Math & Science">
+                    <img src="images/cal.png" alt="Math & Science" class="category-icon-img">
+                    <span>Math & Science</span>
                 </a>
 
                 <a href="#materialsGrid" class="category-card" data-category="Arts & Crafts">
@@ -100,9 +107,9 @@
                     <span>Arts & Crafts</span>
                 </a>
 
-                <a href="#materialsGrid" class="category-card" data-category="Filing & Organization">
-                    <img src="images/folder.png" alt="Filing & Organization" class="category-icon-img">
-                    <span>Filing & Organization</span>
+                <a href="#materialsGrid" class="category-card" data-category="Organizers">
+                    <img src="images/folder.png" alt="Organizers" class="category-icon-img">
+                    <span>Organizers</span>
                 </a>
 
                 <a href="#materialsGrid" class="category-card" data-category="Others">
@@ -121,6 +128,7 @@
             <p class="empty-message" id="emptyMaterialsMsg">
                 No materials posted yet. Click <strong>+ Post</strong> above to share a school item!
             </p>
+            <p class="material-status-message" id="materialsStatus" role="status" aria-live="polite" hidden></p>
 
             <div class="content-grid" id="materialsGrid"></div>
 
@@ -149,44 +157,65 @@
 
                     <form id="shareForm">
                         <div class="form-group">
-                            <label for="materialTitle">Item Name *</label>
+                            <label for="materialTitle">Material Title *</label>
                             <input type="text" id="materialTitle" placeholder="e.g., Casio fx-991EX Calculator" required>
                         </div>
 
                         <div class="form-group">
                             <label for="materialCategory">Category *</label>
                             <select id="materialCategory" required>
-                                <option value="Writing & Paper">Writing & Paper</option>
-                                <option value="Math & Science Gear">Math & Science Gear</option>
+                                <option value="" selected disabled>Select a category</option>
+                                <option value="Writing Materials">Writing Materials</option>
+                                <option value="Math & Science">Math & Science</option>
                                 <option value="Arts & Crafts">Arts & Crafts</option>
-                                <option value="Filing & Organization">Filing & Organization</option>
+                                <option value="Organizers">Organizers</option>
                                 <option value="Others">Others</option>
                             </select>
                         </div>
 
                         <div class="form-group">
-                            <label for="studentName">Name + Year & Section *</label>
-                            <input type="text" id="studentName" placeholder="e.g., Juan Dela Cruz - BSIT 2A" required>
+                            <label for="materialDescription">Description</label>
+                            <textarea id="materialDescription" rows="3" placeholder="Describe the material"></textarea>
                         </div>
 
                         <div class="form-group">
-                            <label for="pickupPlace">Pickup Place *</label>
-                            <input type="text" id="pickupPlace" placeholder="e.g., Main Library Entrance" required>
+                            <label for="pickupPlace">Pickup Location</label>
+                            <input type="text" id="pickupPlace" placeholder="e.g., Main Library Entrance">
                         </div>
 
                         <div class="form-group">
-                            <label for="contactLink">Messenger or Instagram Link *</label>
-                            <input type="url" id="contactLink" placeholder="e.g., https://m.me" required>
+                            <label for="contactLink">Contact Link</label>
+                            <input type="url" id="contactLink" placeholder="e.g., https://m.me">
                         </div>
 
                         <div class="form-group">
-                            <label for="materialImage">Item Photo (Optional)</label>
-                            <input type="file" id="materialImage" accept="image/*">
+                            <label for="materialImage">Material Image (Optional)</label>
+                            <input
+                                type="file"
+                                id="materialImage"
+                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                aria-describedby="imageUploadHelp"
+                            >
+                            <small class="form-help-text" id="imageUploadHelp">
+                                JPG, JPEG, PNG, or WEBP. Maximum file size: 5 MB.
+                            </small>
+                            <div class="image-preview" id="materialImagePreview" hidden>
+                                <img id="materialImagePreviewImage" alt="Selected material preview">
+                                <button type="button" class="button button-outline image-remove-btn" id="removeMaterialImage">
+                                    Remove image
+                                </button>
+                            </div>
                         </div>
 
-                        <button type="submit" class="button button-primary form-submit-btn">
-                            Post Material
-                        </button>
+                        <p class="form-message" id="shareMessage" role="status" aria-live="polite" hidden></p>
+                        <div class="form-actions">
+                            <button type="submit" class="button button-primary form-submit-btn">
+                                Post Material
+                            </button>
+                            <button type="button" class="button button-outline form-cancel-btn" id="cancelShareBtn">
+                                Cancel
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -211,10 +240,11 @@
                         <div class="form-group">
                             <label for="requestCategory">Category *</label>
                             <select id="requestCategory" required>
-                                <option value="Writing & Paper">Writing & Paper</option>
-                                <option value="Math & Science Gear">Math & Science Gear</option>
+                                <option value="" selected disabled>Select a category</option>
+                                <option value="Writing Materials">Writing Materials</option>
+                                <option value="Math & Science">Math & Science</option>
                                 <option value="Arts & Crafts">Arts & Crafts</option>
-                                <option value="Filing & Organization">Filing & Organization</option>
+                                <option value="Organizers">Organizers</option>
                                 <option value="Others">Others</option>
                             </select>
                         </div>
@@ -246,6 +276,48 @@
                 </div>
             </div>
 
+            <div class="popup-overlay" id="borrow-request-popup" role="dialog" aria-modal="true" aria-labelledby="borrowRequestHeading" aria-hidden="true">
+                <div class="form-card popup-box borrow-request-modal">
+                    <div class="section-heading popup-top">
+                        <div>
+                            <h2 id="borrowRequestHeading">Request to Borrow</h2>
+                            <span class="heading-line"></span>
+                        </div>
+                        <button type="button" class="close-popup-btn" id="closeBorrowRequestBtn" aria-label="Close borrow request">×</button>
+                    </div>
+
+                    <p class="borrow-request-material-title" id="borrowRequestMaterialTitle"></p>
+                    <p class="borrow-request-login-prompt" id="borrowRequestLoginPrompt" hidden>
+                        Please sign in to request this material.
+                        <a href="login.html">Sign in</a>
+                    </p>
+                    <p class="form-message" id="borrowRequestMessage" role="status" aria-live="polite" hidden></p>
+
+                    <form id="borrowRequestForm">
+                        <div id="borrowRequestFields" hidden>
+                            <div class="form-group">
+                                <label for="borrowRequestNote">Message to the owner *</label>
+                                <textarea
+                                    id="borrowRequestNote"
+                                    rows="4"
+                                    maxlength="1000"
+                                    placeholder="Tell the owner when you need the item or how you can meet."
+                                    required
+                                ></textarea>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="button button-primary form-submit-btn" id="submitBorrowRequestBtn">
+                                    Submit Request
+                                </button>
+                                <button type="button" class="button button-outline form-cancel-btn" id="cancelBorrowRequestBtn">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
         </section>
 
     </main>
@@ -257,6 +329,10 @@
         </div>
     </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="auth-navbar.js"></script>
 <script src="script.js"></script>
+<script src="material-requests.js"></script>
 </body>
 </html>

@@ -14,27 +14,34 @@ if (themeButton) {
 
 // search bar & live filter for services
 const searchForm = document.querySelector(".search-bar");
+let browseSearchInput = null;
+let materialSearchText = "";
 
 if (searchForm) {
-    const searchInput = searchForm.querySelector("input");
+    browseSearchInput = searchForm.querySelector("input");
 
-    searchInput.addEventListener("input", function() {
-        const query = searchInput.value.toLowerCase().trim();
+    browseSearchInput.addEventListener("input", function() {
+        const query = browseSearchInput.value.toLowerCase().trim();
         const servicePosts = document.querySelectorAll(".service-post");
 
         servicePosts.forEach(function(post) {
             const text = post.textContent.toLowerCase();
             post.style.display = text.includes(query) ? "" : "none";
         });
+
+        if (materialsGrid) {
+            materialSearchText = query;
+            renderAvailableMaterials();
+        }
     });
 
     searchForm.addEventListener("submit", function(event) {
         event.preventDefault();
 
-        const searchText = searchInput.value.trim();
+        const searchText = browseSearchInput.value.trim();
         const servicePosts = document.querySelectorAll(".service-post");
 
-        if (servicePosts.length > 0) {
+        if (servicePosts.length > 0 || materialsGrid) {
             return;
         }
 
@@ -81,6 +88,10 @@ const closeRequestBtn = document.getElementById("closeRequestBtn");
 if (postBtn && sharePopup) {
     postBtn.addEventListener("click", function(event) {
         event.preventDefault();
+        if (shareMessage) {
+            shareMessage.hidden = true;
+            shareMessage.textContent = "";
+        }
         sharePopup.classList.add("popup-open");
     });
 }
@@ -111,12 +122,170 @@ const materialsGrid = document.getElementById("materialsGrid");
 const requestsGrid = document.getElementById("requestsGrid");
 const emptyMaterialsMsg = document.getElementById("emptyMaterialsMsg");
 const emptyRequestsMsg = document.getElementById("emptyRequestsMsg");
+const materialsStatus = document.getElementById("materialsStatus");
+const shareMessage = document.getElementById("shareMessage");
+const cancelShareBtn = document.getElementById("cancelShareBtn");
+const materialImageInput = document.getElementById("materialImage");
+const materialImagePreview = document.getElementById("materialImagePreview");
+const materialImagePreviewImage = document.getElementById("materialImagePreviewImage");
+const removeMaterialImageBtn = document.getElementById("removeMaterialImage");
 const materialCategoryOptions = Array.from(
     document.querySelectorAll("#materialCategory option")
 ).map(function(option) {
     return option.value;
 });
+const materialImageBucket = "material-images";
+const maxMaterialImageSize = 5 * 1024 * 1024;
+const materialImageTypes = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp"
+};
 let selectedCategory = null;
+let availableMaterials = [];
+let materialsLoading = false;
+let materialsLoadError = false;
+let materialImagePreviewUrl = null;
+
+function getMaterialImageExtension(file) {
+    const extension = file.name.split(".").pop().toLowerCase();
+    const expectedType = materialImageTypes[extension];
+
+    if (!expectedType || (file.type && file.type.toLowerCase() !== expectedType)) {
+        return "";
+    }
+
+    return extension === "jpeg" ? "jpg" : extension;
+}
+
+function validateMaterialImage(file) {
+    if (file.size > maxMaterialImageSize) {
+        return "Choose an image that is 5 MB or smaller.";
+    }
+
+    if (!getMaterialImageExtension(file)) {
+        return "Unsupported image. Choose a JPG, JPEG, PNG, or WEBP file.";
+    }
+
+    return "";
+}
+
+function clearMaterialImagePreview() {
+    if (materialImagePreviewUrl) {
+        URL.revokeObjectURL(materialImagePreviewUrl);
+        materialImagePreviewUrl = null;
+    }
+
+    if (materialImagePreviewImage) {
+        materialImagePreviewImage.removeAttribute("src");
+    }
+
+    if (materialImagePreview) {
+        materialImagePreview.hidden = true;
+    }
+}
+
+function setMaterialImagePreview(file) {
+    clearMaterialImagePreview();
+
+    if (!file || !materialImagePreview || !materialImagePreviewImage) {
+        return;
+    }
+
+    materialImagePreviewUrl = URL.createObjectURL(file);
+    materialImagePreviewImage.src = materialImagePreviewUrl;
+    materialImagePreview.hidden = false;
+}
+
+function getMaterialPostErrorMessage(error, step) {
+    const message = error && typeof error.message === "string"
+        ? error.message
+        : "An unexpected Supabase error occurred.";
+    const code = error && error.code ? " (code " + error.code + ")" : "";
+    const hint = error && error.hint ? " " + error.hint : "";
+    const operation = step === "image upload"
+        ? "upload the image"
+        : step === "database insert"
+            ? "save the material"
+            : "verify your sign-in";
+
+    if (error && (error.code === "42501" || /row-level security|permission denied/i.test(message))) {
+        let policy = "Check your authentication configuration.";
+        if (step === "image upload") {
+            policy = "Check the Storage bucket upload policy for your signed-in account.";
+        } else if (step === "database insert") {
+            policy = "Check the materials table INSERT grant and RLS policy for your signed-in account.";
+        }
+        return "Supabase denied permission to " + operation + ". " + policy
+            + " Details: " + message + code + hint;
+    }
+
+    if (step === "image upload" && /bucket.*not found|not found.*bucket/i.test(message)) {
+        return 'The "material-images" Storage bucket was not found. Create it in Supabase, then try again. Details: '
+            + message + code + hint;
+    }
+
+    return "Could not " + operation + ". Supabase says: " + message + code + hint;
+}
+
+function showShareMessage(message, type) {
+    if (!shareMessage) {
+        return;
+    }
+
+    shareMessage.textContent = message;
+    shareMessage.className = "form-message " + type;
+    shareMessage.hidden = !message;
+}
+
+function showMaterialsStatus(message, type) {
+    if (!materialsStatus) {
+        return;
+    }
+
+    materialsStatus.textContent = message;
+    materialsStatus.className = "material-status-message " + type;
+    materialsStatus.hidden = !message;
+}
+
+if (cancelShareBtn && shareForm && sharePopup) {
+    cancelShareBtn.addEventListener("click", function() {
+        shareForm.reset();
+        clearMaterialImagePreview();
+        sharePopup.classList.remove("popup-open");
+        showShareMessage("", "");
+    });
+}
+
+if (materialImageInput) {
+    materialImageInput.addEventListener("change", function() {
+        const file = materialImageInput.files && materialImageInput.files[0];
+        showShareMessage("", "");
+        clearMaterialImagePreview();
+
+        if (!file) {
+            return;
+        }
+
+        const validationMessage = validateMaterialImage(file);
+        if (validationMessage) {
+            materialImageInput.value = "";
+            showShareMessage(validationMessage, "error");
+            return;
+        }
+
+        setMaterialImagePreview(file);
+    });
+}
+
+if (removeMaterialImageBtn && materialImageInput) {
+    removeMaterialImageBtn.addEventListener("click", function() {
+        materialImageInput.value = "";
+        clearMaterialImagePreview();
+        showShareMessage("", "");
+    });
+}
 
 // read category from url if coming from home page
 const requestedCategory = new URLSearchParams(window.location.search).get("category");
@@ -133,48 +302,33 @@ if (selectedCategory) {
 
 // show only posts in the selected category
 function applyBrowseCategoryFilter() {
-    [
-        {
-            grid: materialsGrid,
-            emptyMessage: emptyMaterialsMsg,
-            emptyText: "No materials posted yet. Click + Post above to share a school item!",
-            itemText: "materials"
-        },
-        {
-            grid: requestsGrid,
-            emptyMessage: emptyRequestsMsg,
-            emptyText: "No requests yet. Click + Request above if you need a school item!",
-            itemText: "requests"
-        }
-    ].forEach(function(list) {
-        if (!list.grid) {
-            return;
-        }
+    if (requestsGrid) {
+        const requestCards = Array.from(requestsGrid.querySelectorAll(".material-card"));
+        let visibleRequests = 0;
 
-        const cards = Array.from(list.grid.querySelectorAll(".material-card"));
-        let visibleCount = 0;
-
-        cards.forEach(function(card) {
+        requestCards.forEach(function(card) {
             const matches = !selectedCategory
                 || card.dataset.category === selectedCategory;
             card.style.display = matches ? "" : "none";
             if (matches) {
-                visibleCount += 1;
+                visibleRequests += 1;
             }
         });
 
-        if (list.emptyMessage) {
-            if (selectedCategory && visibleCount === 0) {
-                list.emptyMessage.textContent = `No ${list.itemText} in ${selectedCategory} yet.`;
-                list.emptyMessage.style.display = "";
-            } else if (visibleCount > 0) {
-                list.emptyMessage.style.display = "none";
+        if (emptyRequestsMsg) {
+            if (selectedCategory && visibleRequests === 0) {
+                emptyRequestsMsg.textContent = `No requests in ${selectedCategory} yet.`;
+                emptyRequestsMsg.style.display = "";
+            } else if (visibleRequests > 0) {
+                emptyRequestsMsg.style.display = "none";
             } else {
-                list.emptyMessage.textContent = list.emptyText;
-                list.emptyMessage.style.display = "";
+                emptyRequestsMsg.textContent = "No requests yet. Click + Request above if you need a school item!";
+                emptyRequestsMsg.style.display = "";
             }
         }
-    });
+    }
+
+    renderAvailableMaterials();
 
     const browseHeading = document.querySelector("#browse > .section-heading h2");
     if (browseHeading) {
@@ -203,6 +357,178 @@ function applyBrowseCategoryFilter() {
     }
 }
 
+function safeHttpUrl(value) {
+    const text = typeof value === "string" ? value.trim() : "";
+    if (!text) {
+        return "";
+    }
+
+    try {
+        const url = new URL(text);
+        return url.protocol === "http:" || url.protocol === "https:"
+            ? url.href
+            : "";
+    } catch (error) {
+        return "";
+    }
+}
+
+function createAvailableMaterialCard(material) {
+    const card = document.createElement("article");
+    card.className = "material-card";
+    card.dataset.category = typeof material.category === "string" ? material.category : "";
+    card.dataset.materialId = material.id || "";
+    card.dataset.ownerId = material.user_id || "";
+
+    const productImage = document.createElement("div");
+    productImage.className = "product-image";
+    const imageUrl = safeHttpUrl(material.image_url);
+    if (imageUrl) {
+        const image = document.createElement("img");
+        image.src = imageUrl;
+        image.alt = material.title || "Shared school material";
+        image.loading = "lazy";
+        image.addEventListener("error", function() {
+            image.remove();
+            productImage.textContent = "📦";
+        });
+        productImage.appendChild(image);
+    } else {
+        productImage.textContent = "📦";
+    }
+
+    const info = document.createElement("div");
+    info.className = "material-info";
+
+    const title = document.createElement("h3");
+    title.textContent = typeof material.title === "string" ? material.title : "Untitled material";
+    info.appendChild(title);
+
+    const category = document.createElement("p");
+    category.textContent = "Category: " + (card.dataset.category || "Other");
+    info.appendChild(category);
+
+    const description = document.createElement("p");
+    description.textContent = typeof material.description === "string" && material.description.trim()
+        ? material.description.trim()
+        : "No description provided.";
+    info.appendChild(description);
+
+    const pickup = document.createElement("p");
+    pickup.textContent = typeof material.pickup_place === "string" && material.pickup_place.trim()
+        ? "Pickup: " + material.pickup_place.trim()
+        : "Pickup location not provided.";
+    info.appendChild(pickup);
+
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+
+    const status = document.createElement("span");
+    status.className = "availability";
+    status.textContent = "✓ Available";
+    actions.appendChild(status);
+
+    const requestButton = document.createElement("button");
+    requestButton.type = "button";
+    requestButton.className = "borrow-btn borrow-request-trigger";
+    requestButton.dataset.action = "request-borrow";
+    requestButton.textContent = "Request to Borrow";
+    actions.appendChild(requestButton);
+
+    const contactUrl = safeHttpUrl(material.contact_link);
+    if (contactUrl) {
+        const contact = document.createElement("a");
+        contact.className = "borrow-btn";
+        contact.href = contactUrl;
+        contact.target = "_blank";
+        contact.rel = "noopener noreferrer";
+        contact.textContent = "Contact owner";
+        actions.appendChild(contact);
+    }
+
+    info.appendChild(actions);
+    card.append(productImage, info);
+    return card;
+}
+
+function renderAvailableMaterials() {
+    if (!materialsGrid) {
+        return;
+    }
+
+    const matchingMaterials = availableMaterials.filter(function(material) {
+        const matchesCategory = !selectedCategory || material.category === selectedCategory;
+        const title = typeof material.title === "string" ? material.title.toLowerCase() : "";
+        const matchesSearch = !materialSearchText || title.includes(materialSearchText);
+        return matchesCategory && matchesSearch;
+    });
+
+    materialsGrid.replaceChildren();
+    matchingMaterials.forEach(function(material) {
+        materialsGrid.appendChild(createAvailableMaterialCard(material));
+    });
+
+    if (!emptyMaterialsMsg) {
+        return;
+    }
+
+    if (matchingMaterials.length > 0) {
+        emptyMaterialsMsg.style.display = "none";
+        return;
+    }
+
+    if (materialsLoading && availableMaterials.length === 0) {
+        emptyMaterialsMsg.textContent = "Loading available materials...";
+    } else if (materialsLoadError && availableMaterials.length === 0) {
+        emptyMaterialsMsg.textContent = "Unable to load materials right now. Please try again later.";
+    } else if (availableMaterials.length === 0) {
+        emptyMaterialsMsg.textContent = "No materials posted yet. Click + Post above to share a school item!";
+    } else {
+        const filters = [];
+        if (selectedCategory) {
+            filters.push("in " + selectedCategory);
+        }
+        if (materialSearchText) {
+            filters.push('matching "' + materialSearchText + '"');
+        }
+        emptyMaterialsMsg.textContent = "No available materials " + filters.join(" ") + ".";
+    }
+
+    emptyMaterialsMsg.style.display = "";
+}
+
+async function loadAvailableMaterials() {
+    materialsLoading = true;
+    materialsLoadError = false;
+    renderAvailableMaterials();
+
+    try {
+        if (!window.hiraSupabase) {
+            throw new Error("Supabase client is unavailable.");
+        }
+
+        const result = await window.hiraSupabase
+            .from("materials")
+            .select("id, user_id, title, category, description, pickup_place, contact_link, image_url, status, created_at")
+            .eq("status", "available")
+            .order("created_at", { ascending: false });
+
+        if (result.error) {
+            throw result.error;
+        }
+
+        availableMaterials = Array.isArray(result.data) ? result.data : [];
+        return true;
+    } catch (error) {
+        console.error("Unable to load available materials:", error);
+        materialsLoadError = true;
+        return false;
+    } finally {
+        materialsLoading = false;
+        renderAvailableMaterials();
+    }
+}
+
 // update url when switching categories
 function setBrowseCategory(category) {
     selectedCategory = category;
@@ -228,45 +554,150 @@ document.querySelectorAll("#browse .category-grid .category-card[data-category]"
 
 // submit new material post
 if (shareForm && materialsGrid) {
-    shareForm.addEventListener("submit", function(event) {
+    shareForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-        const title = document.getElementById("materialTitle").value;
+        const title = document.getElementById("materialTitle").value.trim();
         const category = document.getElementById("materialCategory").value;
-        const student = document.getElementById("studentName").value;
-        const pickup = document.getElementById("pickupPlace").value;
-        const contact = document.getElementById("contactLink").value;
-        const imageInput = document.getElementById("materialImage");
+        const description = document.getElementById("materialDescription").value.trim();
+        const pickupPlace = document.getElementById("pickupPlace").value.trim();
+        const contactInput = document.getElementById("contactLink").value.trim();
+        const imageFile = materialImageInput && materialImageInput.files
+            ? materialImageInput.files[0]
+            : null;
+        const contactLink = contactInput ? safeHttpUrl(contactInput) : "";
+        const submitButton = shareForm.querySelector('button[type="submit"]');
 
-        let imageHTML = "📦";
-        if (imageInput.files.length > 0) {
-            const imageURL = URL.createObjectURL(imageInput.files[0]);
-            imageHTML = `<img src="${imageURL}" alt="${title}">`;
+        showShareMessage("", "");
+        showMaterialsStatus("", "");
+
+        if (!title || !category || !materialCategoryOptions.includes(category)) {
+            showShareMessage("Enter a material title and select a category.", "error");
+            return;
         }
 
-        const newCard = document.createElement("article");
-        newCard.className = "material-card";
-        newCard.dataset.category = category;
-        newCard.innerHTML = `
-            <div class="product-image">${imageHTML}</div>
-            <div class="material-info">
-                <h3>${title}</h3>
-                <p>Category: ${category}</p>
-                <p>By: ${student}</p>
-                <p>Pickup: ${pickup}</p>
-                <div class="card-actions">
-                    <span class="availability">✓ Available</span>
-                    <a href="${contact}" target="_blank" class="borrow-btn">Borrow →</a>
-                </div>
-            </div>
-        `;
+        if (contactInput && !contactLink) {
+            showShareMessage("Contact links must use http or https.", "error");
+            return;
+        }
 
-        materialsGrid.prepend(newCard);
-        setBrowseCategory(category);
+        if (imageFile) {
+            const imageValidationMessage = validateMaterialImage(imageFile);
+            if (imageValidationMessage) {
+                showShareMessage(imageValidationMessage, "error");
+                return;
+            }
+        }
 
-        shareForm.reset();
-        document.getElementById("materialCategory").value = selectedCategory || materialCategoryOptions[0];
-        sharePopup.classList.remove("popup-open");
+        if (!window.hiraSupabase || !window.hiraSupabase.auth) {
+            showShareMessage("Sign-in is unavailable. Please try again later.", "error");
+            return;
+        }
+
+        submitButton.disabled = true;
+        let submissionStep = "session verification";
+        let uploadedImagePath = null;
+
+        try {
+            const sessionResult = await window.hiraSupabase.auth.getSession();
+            if (sessionResult.error) {
+                throw sessionResult.error;
+            }
+
+            const session = sessionResult.data ? sessionResult.data.session : null;
+            const user = session ? session.user : null;
+            if (!user || !user.id) {
+                showShareMessage("Please sign in before posting a material.", "error");
+                return;
+            }
+
+            let imageUrl = null;
+            if (imageFile) {
+                submissionStep = "image upload";
+                if (!window.hiraSupabase.storage) {
+                    throw new Error("Supabase Storage is unavailable on the current client.");
+                }
+
+                const extension = getMaterialImageExtension(imageFile);
+                const fileId = window.crypto && typeof window.crypto.randomUUID === "function"
+                    ? window.crypto.randomUUID()
+                    : Date.now() + "-" + Math.random().toString(36).slice(2);
+                const imagePath = user.id + "/" + fileId + "." + extension;
+                const uploadResult = await window.hiraSupabase.storage
+                    .from(materialImageBucket)
+                    .upload(imagePath, imageFile, {
+                        cacheControl: "3600",
+                        contentType: materialImageTypes[extension],
+                        upsert: false
+                    });
+
+                if (uploadResult.error) {
+                    throw uploadResult.error;
+                }
+
+                if (!uploadResult.data || !uploadResult.data.path) {
+                    throw new Error("Supabase Storage completed without returning the uploaded image path.");
+                }
+
+                uploadedImagePath = uploadResult.data.path;
+                imageUrl = window.hiraSupabase.storage
+                    .from(materialImageBucket)
+                    .getPublicUrl(uploadedImagePath)
+                    .data.publicUrl;
+            }
+
+            submissionStep = "database insert";
+            const result = await window.hiraSupabase.from("materials").insert({
+                user_id: user.id,
+                title: title,
+                category: category,
+                description: description || null,
+                pickup_place: pickupPlace || null,
+                contact_link: contactLink || null,
+                image_url: imageUrl,
+                status: "available"
+            });
+
+            if (result.error) {
+                throw result.error;
+            }
+
+            shareForm.reset();
+            clearMaterialImagePreview();
+            sharePopup.classList.remove("popup-open");
+            if (browseSearchInput) {
+                browseSearchInput.value = "";
+            }
+            materialSearchText = "";
+            setBrowseCategory(category);
+
+            const refreshed = await loadAvailableMaterials();
+            showMaterialsStatus(
+                refreshed
+                    ? "Material posted successfully."
+                    : "Material posted, but the list could not be refreshed.",
+                refreshed ? "success" : "error"
+            );
+        } catch (error) {
+            console.error("Material submission failed during " + submissionStep + ":", error);
+
+            if (uploadedImagePath && window.hiraSupabase.storage) {
+                try {
+                    const cleanupResult = await window.hiraSupabase.storage
+                        .from(materialImageBucket)
+                        .remove([uploadedImagePath]);
+                    if (cleanupResult.error) {
+                        console.error("Unable to remove the unlinked material image:", cleanupResult.error);
+                    }
+                } catch (cleanupError) {
+                    console.error("Unable to remove the unlinked material image:", cleanupError);
+                }
+            }
+
+            showShareMessage(getMaterialPostErrorMessage(error, submissionStep), "error");
+        } finally {
+            submitButton.disabled = false;
+        }
     });
 }
 
@@ -388,4 +819,5 @@ if (servicePostForm && serviceFeed) {
 // apply category filter when browse page loads
 if (materialsGrid) {
     applyBrowseCategoryFilter();
+    loadAvailableMaterials();
 }

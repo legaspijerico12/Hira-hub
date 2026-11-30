@@ -218,9 +218,26 @@ input {
     transition: background 0.2s ease, transform 0.2s ease;
 }
 
+.sign-in-button[hidden],
+.auth-status[hidden] {
+    display: none !important;
+}
+
 .sign-in-button:hover {
     background: var(--primary-800);
     transform: translateY(-1px);
+}
+
+.auth-sign-out {
+    border: 0;
+    cursor: pointer;
+}
+
+.auth-status {
+    max-width: 180px;
+    color: #b91c1c;
+    font-size: 12px;
+    line-height: 1.3;
 }
 
 .hero {
@@ -766,6 +783,10 @@ input {
         gap: 15px;
     }
 
+    .nav-actions {
+        flex-wrap: wrap;
+    }
+
     .hero {
         grid-template-columns: 1fr 0.8fr;
     }
@@ -854,6 +875,20 @@ input {
 
     .content-grid {
         grid-template-columns: 1fr;
+    }
+
+    #materialsGrid .material-card {
+        align-items: flex-start;
+    }
+
+    #materialsGrid .product-image {
+        width: 88px;
+        height: 88px;
+    }
+
+    #materialsGrid .card-actions {
+        flex-wrap: wrap;
+        justify-content: flex-start;
     }
 
     .service-banner {
@@ -1050,6 +1085,14 @@ body.dark-mode .footer-links a:hover {
     color: var(--primary-400);
 }
 
+body.dark-mode .auth-status {
+    color: #fca5a5;
+}
+
+body.dark-mode .student-greeting {
+    color: var(--primary-400);
+}
+
 section {
     scroll-margin-top: 100px;
 }
@@ -1147,7 +1190,8 @@ section {
 }
 
 .form-group input,
-.form-group select {
+.form-group select,
+.form-group textarea {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--border);
@@ -1158,11 +1202,23 @@ section {
     font-size: 14px;
 }
 
+.form-group textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
 .form-group input:focus,
-.form-group select:focus {
+.form-group select:focus,
+.form-group textarea:focus {
     outline: none;
     border-color: var(--primary-600);
     background: var(--surface);
+}
+
+.form-group input:focus-visible,
+.form-group select:focus-visible,
+.form-group textarea:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .form-submit-btn {
@@ -1170,6 +1226,43 @@ section {
     margin-top: 6px;
     border: none;
     cursor: pointer;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.form-actions .form-submit-btn {
+    width: auto;
+    flex: 1;
+    margin-top: 0;
+}
+
+.form-cancel-btn {
+    min-width: 100px;
+    cursor: pointer;
+}
+
+.form-message,
+.material-status-message {
+    margin: 0;
+    font-size: 13px;
+}
+
+.form-message.error,
+.material-status-message.error {
+    color: #b91c1c;
+}
+
+.form-message.success,
+.material-status-message.success {
+    color: var(--success-text);
+}
+
+.material-status-message {
+    margin-bottom: 12px;
 }
 
 .form-card .button-outline {
@@ -1182,15 +1275,58 @@ body.dark-mode .form-card {
 }
 
 body.dark-mode .form-group input,
-body.dark-mode .form-group select {
+body.dark-mode .form-group select,
+body.dark-mode .form-group textarea {
     background: #1b2d28;
     border-color: var(--border);
     color: var(--text);
 }
 
+body.dark-mode .form-message.error,
+body.dark-mode .material-status-message.error {
+    color: #fca5a5;
+}
+
+body.dark-mode .form-message.success,
+body.dark-mode .material-status-message.success {
+    color: var(--primary-400);
+}
+
 .form-group input[type="file"] {
     padding: 7px 10px;
     font-size: 13px;
+    cursor: pointer;
+}
+
+.form-help-text {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.image-preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.image-preview[hidden] {
+    display: none;
+}
+
+.image-preview img {
+    width: 96px;
+    height: 96px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--surface);
+}
+
+.image-remove-btn {
+    min-height: 38px;
     cursor: pointer;
 }
 
@@ -1264,6 +1400,52 @@ body.dark-mode .form-group select {
 
 .dashboard-top .hero-description {
     margin-bottom: 0;
+}
+
+.student-profile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 1.5rem;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-soft);
+}
+
+.student-avatar {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 50%;
+    color: #ffffff;
+    background: var(--primary-800);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.student-profile-details {
+    min-width: 0;
+}
+
+.student-greeting {
+    color: var(--primary-700);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.student-name {
+    font-size: 18px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.student-year-section {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 13px;
 }
 
 .dashboard-grid {
@@ -1517,6 +1699,23 @@ body.dark-mode .auth-card {
     box-sizing: border-box;
 }
 
+.auth-signup-prompt {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    text-align: center;
+}
+
+.auth-signup-prompt a {
+    color: var(--primary-700);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+body.dark-mode .auth-signup-prompt a {
+    color: var(--primary-400);
+}
+
 .auth-divider {
     display: flex;
     align-items: center;
@@ -1606,6 +1805,11 @@ body.dark-mode .auth-form input {
     text-overflow: ellipsis;
 }
 
+#materialsGrid .material-info h3 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .material-info p {
     margin: 0;
     font-size: 0.88rem;
@@ -1672,4 +1876,202 @@ body.dark-mode .show-all-btn {
 
 body.dark-mode .show-all-btn:hover {
     background-color: #475569;
+}
+
+button.borrow-btn {
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+#materialsGrid .card-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.borrow-request-modal {
+    max-width: 520px;
+}
+
+.borrow-request-material-title {
+    margin: -4px 0 16px;
+    color: var(--text-muted);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.borrow-request-login-prompt {
+    margin-bottom: 14px;
+    color: var(--text-muted);
+}
+
+.borrow-request-login-prompt a,
+.borrow-request-list-message a {
+    color: var(--primary-700);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.borrow-dashboard-section {
+    margin-top: 32px;
+}
+
+.borrow-dashboard-feedback {
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+
+.borrow-dashboard-feedback.success {
+    color: var(--success-text);
+}
+
+.borrow-dashboard-feedback.error {
+    color: #b91c1c;
+}
+
+.borrow-request-panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.borrow-request-panel {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface-soft);
+}
+
+.borrow-request-panel > h3 {
+    margin-bottom: 14px;
+    font-size: 17px;
+}
+
+.borrow-request-list {
+    display: grid;
+    gap: 12px;
+}
+
+.borrow-request-list-message {
+    color: var(--text-muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.borrow-request-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.borrow-request-card h4 {
+    margin-bottom: 8px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.borrow-request-detail {
+    margin: 5px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.borrow-request-card-footer,
+.borrow-request-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.borrow-request-card-footer {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.borrow-request-actions .button {
+    min-height: 34px;
+    padding: 6px 12px;
+    cursor: pointer;
+}
+
+.borrow-request-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.borrow-request-status.status-pending {
+    color: #854d0e;
+    background: #fef3c7;
+}
+
+.borrow-request-status.status-approved {
+    color: var(--success-text);
+    background: var(--success-bg);
+}
+
+.borrow-request-status.status-rejected {
+    color: #991b1b;
+    background: #fee2e2;
+}
+
+.borrow-request-status.status-unknown {
+    color: var(--text-muted);
+    background: var(--surface-soft);
+}
+
+body.dark-mode .borrow-request-panel {
+    background: #1b2d28;
+}
+
+body.dark-mode .borrow-request-card {
+    background: #172520;
+}
+
+body.dark-mode .borrow-request-login-prompt a,
+body.dark-mode .borrow-request-list-message a {
+    color: var(--primary-400);
+}
+
+body.dark-mode .borrow-dashboard-feedback.success {
+    color: var(--primary-400);
+}
+
+body.dark-mode .borrow-dashboard-feedback.error {
+    color: #fca5a5;
+}
+
+body.dark-mode .borrow-request-status.status-pending {
+    color: #fde68a;
+    background: #713f12;
+}
+
+body.dark-mode .borrow-request-status.status-approved {
+    color: #bbf7d0;
+    background: #14532d;
+}
+
+body.dark-mode .borrow-request-status.status-rejected {
+    color: #fecaca;
+    background: #7f1d1d;
+}
+
+@media (max-width: 760px) {
+    .borrow-request-panels {
+        grid-template-columns: 1fr;
+    }
+
+    .borrow-request-panel {
+        padding: 14px;
+    }
 }

@@ -51,9 +51,16 @@
                     </span>
                 </label>
 
-                <a href="login.html" class="sign-in-button">
+                <a href="login.html" class="sign-in-button auth-sign-in">
                     Sign In
                 </a>
+                <a href="dashboard.html" class="sign-in-button auth-account" hidden>
+                    My Account
+                </a>
+                <button type="button" class="sign-in-button auth-sign-out" hidden>
+                    Sign Out
+                </button>
+                <span class="auth-status" role="status" aria-live="polite" hidden></span>
             </div>
 
         </nav>
@@ -198,6 +205,9 @@
     </div>
 
 <!-- js file -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="auth-navbar.js"></script>
     <script src="script.js"></script>
 
 </body>

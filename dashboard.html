@@ -46,9 +46,16 @@
                     </span>
                 </label>
 
-                <a href="login.html" class="sign-in-button">
+                <a href="login.html" class="sign-in-button auth-sign-in">
                     Sign In
                 </a>
+                <a href="dashboard.html" class="sign-in-button auth-account" hidden>
+                    My Account
+                </a>
+                <button type="button" class="sign-in-button auth-sign-out" hidden>
+                    Sign Out
+                </button>
+                <span class="auth-status" role="status" aria-live="polite" hidden></span>
             </div>
 
         </nav>
@@ -72,6 +79,15 @@
                     </p>
                 </div>
             </div>
+
+            <section class="student-profile" id="studentProfile" aria-live="polite">
+                <div class="student-avatar" id="studentAvatar" aria-hidden="true">G</div>
+                <div class="student-profile-details">
+                    <p class="student-greeting" id="studentGreeting">Welcome to HiraHub!</p>
+                    <h2 class="student-name" id="studentName">Guest</h2>
+                    <p class="student-year-section" id="studentYearSection" hidden></p>
+                </div>
+            </section>
 
 <!-- welcome banner -->
             <div class="service-banner">
@@ -119,7 +135,7 @@
                     <div class="material-info">
                         <h3>My Borrow Requests</h3>
                         <p>Check the materials you requested to borrow.</p>
-                        <span class="availability">0 Requests</span>
+                        <span class="availability" id="myBorrowRequestCount">Loading...</span>
                     </div>
                 </a>
 
@@ -137,6 +153,31 @@
 
             </div>
 
+            <section class="borrow-dashboard-section" aria-labelledby="borrowDashboardHeading">
+                <div class="section-heading">
+                    <h2 id="borrowDashboardHeading">Borrow Requests</h2>
+                    <span class="heading-line"></span>
+                </div>
+
+                <p class="borrow-dashboard-feedback" id="borrowDashboardFeedback" role="status" aria-live="polite" hidden></p>
+
+                <div class="borrow-request-panels">
+                    <section class="borrow-request-panel" aria-labelledby="receivedBorrowRequestsHeading">
+                        <h3 id="receivedBorrowRequestsHeading">Requests for My Materials</h3>
+                        <div class="borrow-request-list" id="receivedBorrowRequests" aria-live="polite">
+                            <p class="borrow-request-list-message">Loading requests...</p>
+                        </div>
+                    </section>
+
+                    <section class="borrow-request-panel" aria-labelledby="submittedBorrowRequestsHeading">
+                        <h3 id="submittedBorrowRequestsHeading">My Requests</h3>
+                        <div class="borrow-request-list" id="submittedBorrowRequests" aria-live="polite">
+                            <p class="borrow-request-list-message">Loading requests...</p>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
         </section>
 
     </main>
@@ -149,7 +190,12 @@
     </footer>
 
 <!-- js file -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="auth-navbar.js"></script>
     <script src="script.js"></script>
+    <script src="dashboard-profile.js"></script>
+    <script src="material-requests.js"></script>
 
 </body>
 </html>
