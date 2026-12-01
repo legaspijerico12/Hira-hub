@@ -1,33 +1,18 @@
-// dark mode toggle
-const themeButton = document.getElementById("themeToggle");
-const darkModeEnabled = localStorage.getItem("hiraHubDarkMode") === "true";
-
-document.body.classList.toggle("dark-mode", darkModeEnabled);
-
-if (themeButton) {
-    themeButton.checked = darkModeEnabled;
-    themeButton.addEventListener("change", function() {
-        document.body.classList.toggle("dark-mode", themeButton.checked);
-        localStorage.setItem("hiraHubDarkMode", themeButton.checked);
-    });
-}
-
 // search bar & live filter for services
 const searchForm = document.querySelector(".search-bar");
 let browseSearchInput = null;
 let materialSearchText = "";
+window.hiraServiceSearchTerm = "";
 
 if (searchForm) {
     browseSearchInput = searchForm.querySelector("input");
 
     browseSearchInput.addEventListener("input", function() {
         const query = browseSearchInput.value.toLowerCase().trim();
-        const servicePosts = document.querySelectorAll(".service-post");
-
-        servicePosts.forEach(function(post) {
-            const text = post.textContent.toLowerCase();
-            post.style.display = text.includes(query) ? "" : "none";
-        });
+        window.hiraServiceSearchTerm = query;
+        if (typeof window.hiraRenderServicePosts === "function") {
+            window.hiraRenderServicePosts();
+        }
 
         if (materialsGrid) {
             materialSearchText = query;
@@ -39,9 +24,7 @@ if (searchForm) {
         event.preventDefault();
 
         const searchText = browseSearchInput.value.trim();
-        const servicePosts = document.querySelectorAll(".service-post");
-
-        if (servicePosts.length > 0 || materialsGrid) {
+        if (document.getElementById("serviceColumns") || materialsGrid) {
             return;
         }
 
@@ -144,6 +127,8 @@ const materialImageTypes = {
 };
 let selectedCategory = null;
 let availableMaterials = [];
+let browseUserId = null;
+let deletingMaterial = false;
 let materialsLoading = false;
 let materialsLoadError = false;
 let materialImagePreviewUrl = null;
@@ -435,6 +420,16 @@ function createAvailableMaterialCard(material) {
     requestButton.textContent = "Request to Borrow";
     actions.appendChild(requestButton);
 
+    if (browseUserId && browseUserId === material.user_id) {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "borrow-btn material-delete-btn";
+        deleteButton.dataset.action = "delete-material";
+        deleteButton.dataset.materialId = material.id;
+        deleteButton.textContent = "Delete";
+        actions.appendChild(deleteButton);
+    }
+
     const contactUrl = safeHttpUrl(material.contact_link);
     if (contactUrl) {
         const contact = document.createElement("a");
@@ -527,6 +522,101 @@ async function loadAvailableMaterials() {
         materialsLoading = false;
         renderAvailableMaterials();
     }
+}
+
+async function deleteMaterialPost(button) {
+    if (deletingMaterial) {
+        return;
+    }
+
+    const materialId = button.dataset.materialId;
+    const material = availableMaterials.find(function(item) {
+        return String(item.id) === String(materialId);
+    });
+    if (!material || !window.hiraSupabase || !window.hiraSupabase.auth) {
+        showMaterialsStatus("Unable to verify this material. Refresh the page and try again.", "error");
+        return;
+    }
+    if (!window.confirm("Delete \"" + material.title + "\"? Material posts with request history cannot be deleted.")) {
+        return;
+    }
+
+    deletingMaterial = true;
+    button.disabled = true;
+    showMaterialsStatus("", "");
+    try {
+        const sessionResult = await window.hiraSupabase.auth.getSession();
+        if (sessionResult.error) {
+            throw sessionResult.error;
+        }
+        const user = sessionResult.data && sessionResult.data.session
+            ? sessionResult.data.session.user
+            : null;
+        if (!user || user.id !== material.user_id) {
+            throw new Error("Only the material owner can delete this post.");
+        }
+
+        const latestMaterial = await window.hiraSupabase
+            .from("materials")
+            .select("id, user_id")
+            .eq("id", materialId)
+            .maybeSingle();
+        if (latestMaterial.error) {
+            throw latestMaterial.error;
+        }
+        if (!latestMaterial.data || latestMaterial.data.user_id !== user.id) {
+            throw new Error("This material is no longer available or does not belong to your account.");
+        }
+
+        const requests = await window.hiraSupabase
+            .from("material_requests")
+            .select("id")
+            .eq("material_id", materialId)
+            .limit(1);
+        if (requests.error) {
+            throw requests.error;
+        }
+        if (requests.data && requests.data.length > 0) {
+            throw new Error("This material has borrowing request history, so it cannot be deleted.");
+        }
+
+        const result = await window.hiraSupabase
+            .from("materials")
+            .delete()
+            .eq("id", materialId)
+            .eq("user_id", user.id)
+            .select("id");
+        if (result.error) {
+            throw result.error;
+        }
+        if (!result.data || result.data.length === 0) {
+            throw new Error("No material was deleted. Check the owner-only delete policy and try again.");
+        }
+
+        availableMaterials = availableMaterials.filter(function(item) {
+            return String(item.id) !== String(materialId);
+        });
+        renderAvailableMaterials();
+        showMaterialsStatus("Material post deleted.", "success");
+    } catch (error) {
+        console.error("Unable to delete the material post:", error);
+        showMaterialsStatus(error.message || "Unable to delete this material post.", "error");
+    } finally {
+        deletingMaterial = false;
+        if (document.contains(button)) {
+            button.disabled = false;
+        }
+    }
+}
+
+if (materialsGrid) {
+    materialsGrid.addEventListener("click", function(event) {
+        const target = event.target instanceof Element ? event.target : null;
+        const button = target ? target.closest('[data-action="delete-material"]') : null;
+        if (button) {
+            deleteMaterialPost(button);
+        }
+    });
 }
 
 // update url when switching categories
@@ -745,79 +835,26 @@ if (requestForm && requestsGrid) {
     });
 }
 
-// services page modal & post creation
-const openPostBtn = document.getElementById("openPostModal");
-const closePostBtn = document.getElementById("closePostModal");
-const postModal = document.getElementById("postModal");
-const servicePostForm = document.getElementById("servicePostForm");
-const serviceFeed = document.querySelector(".service-feed");
-
-if (openPostBtn && postModal) {
-    openPostBtn.addEventListener("click", function() {
-        postModal.classList.add("show");
-    });
-
-    if (closePostBtn) {
-        closePostBtn.addEventListener("click", function() {
-            postModal.classList.remove("show");
-        });
-    }
-
-    postModal.addEventListener("click", function(event) {
-        if (event.target === postModal) {
-            postModal.classList.remove("show");
-        }
-    });
-}
-
-if (servicePostForm && serviceFeed) {
-    servicePostForm.addEventListener("submit", function(event) {
-        event.preventDefault();
-
-        const type = document.getElementById("postType").value;
-        const title = document.getElementById("postTitle").value.trim();
-        const details = document.getElementById("postDetails").value.trim();
-        const meta = document.getElementById("postMeta").value.trim();
-        const contact = document.getElementById("postContact").value.trim();
-
-        const escapeHtml = (value) => value
-            .replaceAll("&", "&amp;")
-            .replaceAll("<", "&lt;")
-            .replaceAll(">", "&gt;")
-            .replaceAll('"', "&quot;");
-
-        const isOffer = type === "offer";
-        const badgeClass = isOffer ? "badge-offer" : "badge-request";
-        const badgeText = isOffer ? "Offering Service" : "Looking For Help";
-        const availability = isOffer ? "Available" : "Open";
-        const buttonClass = isOffer ? "button-outline" : "button-primary";
-        const buttonText = isOffer ? "Avail Service" : "Offer Help";
-
-        const newPost = document.createElement("article");
-        newPost.className = "service-post";
-        newPost.innerHTML = `
-            <div class="service-post-header">
-                <div class="post-title-group">
-                    <span class="post-type-badge ${badgeClass}">${badgeText}</span>
-                    <h3>${escapeHtml(title)}</h3>
-                </div>
-                <span class="availability">${availability}</span>
-            </div>
-            <p>${escapeHtml(details)}</p>
-            <div class="service-post-footer">
-                <span class="post-meta">Posted by <strong>${escapeHtml(meta)}</strong></span>
-                <a href="${escapeHtml(contact)}" target="_blank" rel="noopener noreferrer" class="button ${buttonClass}">${buttonText} &rarr;</a>
-            </div>
-        `;
-
-        serviceFeed.prepend(newPost);
-        servicePostForm.reset();
-        postModal.classList.remove("show");
-    });
-}
-
 // apply category filter when browse page loads
 if (materialsGrid) {
+    if (window.hiraSupabase && window.hiraSupabase.auth) {
+        window.hiraSupabase.auth.onAuthStateChange(function(_event, session) {
+            browseUserId = session ? session.user.id : null;
+            renderAvailableMaterials();
+        });
+        window.hiraSupabase.auth.getSession().then(function(result) {
+            if (result.error) {
+                console.error("Unable to check material ownership:", result.error);
+                return;
+            }
+            browseUserId = result.data && result.data.session
+                ? result.data.session.user.id
+                : null;
+            renderAvailableMaterials();
+        }).catch(function(error) {
+            console.error("Unable to check material ownership:", error);
+        });
+    }
     applyBrowseCategoryFilter();
     loadAvailableMaterials();
 }

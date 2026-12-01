@@ -16,10 +16,11 @@
     const dashboardFeedback = document.getElementById("borrowDashboardFeedback");
     const approvedBorrowersList = document.getElementById("approvedBorrowersList");
     const borrowerNameCache = new Map();
+    const ownerNameCache = new Map();
     const materialTitleCache = new Map();
     let activeMaterial = null;
     let receivedRequests = [];
-    let approvedBorrowers = [];
+    let submittedRequests = [];
     let submittingBorrowRequest = false;
     let updatingRequest = false;
 
@@ -306,7 +307,7 @@
 
     function requestStatusLabel(status) {
         const normalized = typeof status === "string" ? status.toLowerCase() : "";
-        if (normalized === "approved" || normalized === "rejected" || normalized === "pending") {
+        if (["pending", "approved", "rejected", "completed", "cancelled"].includes(normalized)) {
             return normalized;
         }
         return "unknown";
@@ -344,17 +345,25 @@
                 "Requester",
                 borrowerNameCache.get(request.requester_id) || "HiraHub student"
             );
+        } else {
+            appendRequestText(
+                card,
+                "Material owner",
+                ownerNameCache.get(request.owner_id) || "HiraHub student"
+            );
         }
 
         appendRequestText(card, "Message", request.message || "No message provided.");
         appendRequestText(card, "Requested", formatRequestDate(request.created_at));
-        if (view === "approved") {
-            const approvalDate = request.approved_at;
+        if (request.approved_at) {
             appendRequestText(
                 card,
                 "Approved",
-                approvalDate ? formatRequestDate(approvalDate) : "Approval date not recorded"
+                formatRequestDate(request.approved_at)
             );
+        }
+        if (request.completed_at) {
+            appendRequestText(card, "Completed", formatRequestDate(request.completed_at));
         }
 
         const footer = document.createElement("div");
@@ -365,23 +374,40 @@
         status.textContent = normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1);
         footer.appendChild(status);
 
-        if (
-            view === "received"
-            && normalizedStatus === "pending"
-            && request.owner_id === userId
-            && request.requester_id !== userId
-        ) {
+        if (view === "received" && request.owner_id === userId && request.requester_id !== userId) {
             const actions = document.createElement("div");
             actions.className = "borrow-request-actions";
-            ["approved", "rejected"].forEach(function(nextStatus) {
+            const allowedActions = normalizedStatus === "pending"
+                ? ["approved", "rejected"]
+                : normalizedStatus === "approved"
+                    ? ["completed"]
+                    : [];
+            allowedActions.forEach(function(nextStatus) {
                 const button = document.createElement("button");
                 button.type = "button";
-                button.className = "button " + (nextStatus === "approved" ? "button-primary" : "button-outline");
+                button.className = "button " + (nextStatus === "approved" || nextStatus === "completed" ? "button-primary" : "button-outline");
                 button.dataset.requestId = request.id;
                 button.dataset.nextStatus = nextStatus;
-                button.textContent = nextStatus === "approved" ? "Approve" : "Reject";
+                button.textContent = nextStatus === "approved"
+                    ? "Approve"
+                    : nextStatus === "rejected"
+                        ? "Reject"
+                        : "Mark Completed";
                 actions.appendChild(button);
             });
+            if (allowedActions.length) {
+                footer.appendChild(actions);
+            }
+        } else if (view === "submitted" && normalizedStatus === "pending" && request.requester_id === userId) {
+            const actions = document.createElement("div");
+            actions.className = "borrow-request-actions";
+            const cancelButton = document.createElement("button");
+            cancelButton.type = "button";
+            cancelButton.className = "button button-outline";
+            cancelButton.dataset.requestId = request.id;
+            cancelButton.dataset.nextStatus = "cancelled";
+            cancelButton.textContent = "Cancel Request";
+            actions.appendChild(cancelButton);
             footer.appendChild(actions);
         }
 
@@ -441,14 +467,41 @@
             : "";
     }
 
-    async function fetchRequests(column, userId, status) {
-        let query = window.hiraSupabase
-            .from("material_requests")
-            .select("id, material_id, requester_id, owner_id, message, status, created_at, approved_at, updated_at")
-            .eq(column, userId);
-        if (status) {
-            query = query.eq("status", status);
+    async function fetchOwnerNames(requests) {
+        const ids = Array.from(new Set(requests.map(function(request) {
+            return request.owner_id;
+        }).filter(Boolean)));
+        if (ids.length === 0) {
+            return "";
         }
+
+        const result = await window.hiraSupabase
+            .from("profiles")
+            .select("id, full_name")
+            .in("id", ids);
+        if (result.error) {
+            console.error("Unable to load material owner names:", result.error);
+            return "Material owner names could not be loaded: " + errorDetails(result.error);
+        }
+
+        result.data.forEach(function(profile) {
+            if (profile.full_name) {
+                ownerNameCache.set(profile.id, profile.full_name);
+            }
+        });
+
+        return ids.some(function(id) {
+            return !ownerNameCache.has(id);
+        })
+            ? "Some material owner names are unavailable."
+            : "";
+    }
+
+    async function fetchRequests(column, userId) {
+        const query = window.hiraSupabase
+            .from("material_requests")
+            .select("id, material_id, requester_id, owner_id, message, status, created_at, approved_at, updated_at, completed_at")
+            .eq(column, userId);
 
         const result = await query.order("created_at", { ascending: false });
         if (result.error) {
@@ -460,10 +513,7 @@
     async function loadReceivedRequests(userId) {
         receivedRequests = [];
         try {
-            const allRequests = await fetchRequests("owner_id", userId);
-            const requests = allRequests.filter(function(request) {
-                return requestStatusLabel(request.status) !== "approved";
-            });
+            const requests = await fetchRequests("owner_id", userId);
             receivedRequests = requests;
             await fetchMaterialTitles(requests);
             const nameWarning = await fetchBorrowerNames(requests);
@@ -487,16 +537,16 @@
     }
 
     async function loadApprovedBorrowers(userId) {
-        approvedBorrowers = [];
         try {
-            const requests = await fetchRequests("owner_id", userId, "approved");
-            approvedBorrowers = requests;
+            const requests = (await fetchRequests("owner_id", userId)).filter(function(request) {
+                return request.status === "approved" || request.status === "completed";
+            });
             await fetchMaterialTitles(requests);
             const nameWarning = await fetchBorrowerNames(requests);
 
             approvedBorrowersList.replaceChildren();
             if (requests.length === 0) {
-                showListMessage(approvedBorrowersList, "No approved borrowers yet.");
+                showListMessage(approvedBorrowersList, "No approved or completed borrowing history yet.");
                 return true;
             }
 
@@ -507,7 +557,7 @@
             return true;
         } catch (error) {
             console.error("Unable to load approved borrowers:", error);
-            showListMessage(approvedBorrowersList, "Unable to load approved borrowers: " + errorDetails(error));
+            showListMessage(approvedBorrowersList, "Unable to load borrowing history: " + errorDetails(error));
             return false;
         }
     }
@@ -515,12 +565,14 @@
     async function loadSubmittedRequests(userId) {
         try {
             const requests = await fetchRequests("requester_id", userId);
+            submittedRequests = requests;
             const countElement = document.getElementById("myBorrowRequestCount");
             if (countElement) {
                 countElement.textContent = requests.length + (requests.length === 1 ? " Request" : " Requests");
             }
 
             await fetchMaterialTitles(requests);
+            const ownerNameWarning = await fetchOwnerNames(requests);
 
             submittedRequestsList.replaceChildren();
             if (requests.length === 0) {
@@ -528,6 +580,7 @@
                 return true;
             }
 
+            showListWarning(submittedRequestsList, ownerNameWarning);
             requests.forEach(function(request) {
                 submittedRequestsList.appendChild(createDashboardRequestCard(request, "submitted", userId));
             });
@@ -549,28 +602,10 @@
         dashboardFeedback.hidden = !message;
     }
 
-    function updateRequestCardStatus(button, nextStatus) {
-        const card = button.closest(".borrow-request-card");
-        if (!card) {
-            return;
-        }
-
-        const status = card.querySelector(".borrow-request-status");
-        if (status) {
-            status.className = "borrow-request-status status-" + nextStatus;
-            status.textContent = nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1);
-        }
-
-        const actions = card.querySelector(".borrow-request-actions");
-        if (actions) {
-            actions.remove();
-        }
-    }
-
     async function loadDashboardRequests() {
         showListMessage(receivedRequestsList, "Loading requests...");
         showListMessage(submittedRequestsList, "Loading requests...");
-        showListMessage(approvedBorrowersList, "Loading approved borrowers...");
+        showListMessage(approvedBorrowersList, "Loading borrowing history...");
 
         try {
             if (!window.hiraSupabase || !window.hiraSupabase.auth) {
@@ -581,7 +616,7 @@
             if (!user) {
                 showListMessage(receivedRequestsList, "Sign in to view requests.", true);
                 showListMessage(submittedRequestsList, "Sign in to view requests.", true);
-                showListMessage(approvedBorrowersList, "Sign in to view approved borrowers.", true);
+                showListMessage(approvedBorrowersList, "Sign in to view borrowing history.", true);
                 const countElement = document.getElementById("myBorrowRequestCount");
                 if (countElement) {
                     countElement.textContent = "Sign in required";
@@ -599,7 +634,7 @@
             console.error("Unable to initialize dashboard borrow requests:", error);
             showListMessage(receivedRequestsList, "Unable to load requests: " + errorDetails(error));
             showListMessage(submittedRequestsList, "Unable to load requests: " + errorDetails(error));
-            showListMessage(approvedBorrowersList, "Unable to load approved borrowers: " + errorDetails(error));
+            showListMessage(approvedBorrowersList, "Unable to load borrowing history: " + errorDetails(error));
             return false;
         }
     }
@@ -607,32 +642,24 @@
     async function updateRequestStatus(button) {
         const requestId = button.dataset.requestId;
         const nextStatus = button.dataset.nextStatus;
-        console.log("Starting borrow request status update:", {
-            requestId: requestId,
-            nextStatus: nextStatus
-        });
-
-        const request = receivedRequests.find(function(item) {
+        const isCancellation = nextStatus === "cancelled";
+        const requestList = isCancellation ? submittedRequests : receivedRequests;
+        const request = requestList.find(function(item) {
             return String(item.id) === String(requestId);
         });
 
         if (!request) {
-            console.error("No request matches the clicked action:", {
-                requestId: requestId,
-                cachedRequestIds: receivedRequests.map(function(item) {
-                    return String(item.id);
-                })
-            });
             showDashboardFeedback("Could not find this request. Refresh the dashboard and try again.", "error");
             return;
         }
 
-        if ((nextStatus !== "approved" && nextStatus !== "rejected") || updatingRequest) {
+        if (!["approved", "rejected", "completed", "cancelled"].includes(nextStatus) || updatingRequest) {
             return;
         }
 
-        if (request.status !== "pending") {
-            showDashboardFeedback("This request is no longer pending. Refresh the dashboard and try again.", "error");
+        const expectedStatus = nextStatus === "completed" ? "approved" : "pending";
+        if (request.status !== expectedStatus) {
+            showDashboardFeedback("This request can no longer be updated from its current status.", "error");
             return;
         }
 
@@ -645,26 +672,15 @@
         });
         showDashboardFeedback("", "");
 
-        const diagnostics = {
-            requestId: request.id,
-            sessionUserId: null,
-            requestOwnerId: request.owner_id,
-            requesterId: request.requester_id,
-            requestStatus: request.status,
-            materialId: request.material_id,
-            materialOwnerId: null
-        };
-
         try {
             const user = await getCurrentUser();
             if (!user) {
                 throw new Error("Sign in again before updating this request.");
             }
-            diagnostics.sessionUserId = user.id;
 
             const latestRequestResult = await window.hiraSupabase
                 .from("material_requests")
-                .select("id, material_id, owner_id, requester_id, status")
+                .select("id, material_id, owner_id, requester_id, status, approved_at, updated_at, completed_at")
                 .eq("id", request.id)
                 .maybeSingle();
             if (latestRequestResult.error) {
@@ -675,50 +691,28 @@
             if (!latestRequest) {
                 throw new Error("The selected request could not be found or is not visible to your account.");
             }
-
-            diagnostics.requestOwnerId = latestRequest.owner_id;
-            diagnostics.requesterId = latestRequest.requester_id;
-            diagnostics.requestStatus = latestRequest.status;
-            diagnostics.materialId = latestRequest.material_id;
-
-            const materialResult = await window.hiraSupabase
-                .from("materials")
-                .select("id, user_id")
-                .eq("id", latestRequest.material_id)
-                .maybeSingle();
-            if (materialResult.error) {
-                throw materialResult.error;
-            }
-            if (!materialResult.data) {
-                throw new Error("The material owner could not be verified because the material is unavailable.");
+            if (latestRequest.status !== expectedStatus) {
+                throw new Error("This request has already changed. Refresh the dashboard and try again.");
             }
 
-            diagnostics.materialOwnerId = materialResult.data.user_id;
-            const isRequestOwner = user.id === latestRequest.owner_id;
-            const isMaterialOwner = user.id === materialResult.data.user_id;
-            console.debug("Borrow request ownership verification:", {
-                requestId: diagnostics.requestId,
-                sessionUserId: diagnostics.sessionUserId,
-                requestOwnerId: diagnostics.requestOwnerId,
-                requesterId: diagnostics.requesterId,
-                status: diagnostics.requestStatus,
-                materialId: diagnostics.materialId,
-                materialOwnerId: diagnostics.materialOwnerId,
-                isRequestOwner: isRequestOwner,
-                isMaterialOwner: isMaterialOwner
-            });
-
-            if (!isRequestOwner) {
-                throw new Error("Only the material owner can approve or reject this request.");
+            const actorColumn = isCancellation ? "requester_id" : "owner_id";
+            if (latestRequest[actorColumn] !== user.id) {
+                throw new Error(isCancellation
+                    ? "Only the requester can cancel this request."
+                    : "Only the material owner can update this request.");
             }
-            if (!isMaterialOwner || latestRequest.owner_id !== materialResult.data.user_id) {
-                throw new Error("The request owner does not match the material owner. The request was not changed.");
-            }
-            if (latestRequest.requester_id === user.id) {
-                throw new Error("You cannot approve or reject your own borrow request.");
-            }
-            if (latestRequest.status !== "pending") {
-                throw new Error("This request is no longer pending. Refresh the dashboard and try again.");
+            if (!isCancellation) {
+                const materialResult = await window.hiraSupabase
+                    .from("materials")
+                    .select("id, user_id")
+                    .eq("id", latestRequest.material_id)
+                    .maybeSingle();
+                if (materialResult.error) {
+                    throw materialResult.error;
+                }
+                if (!materialResult.data || materialResult.data.user_id !== user.id) {
+                    throw new Error("Only the current material owner can update this request.");
+                }
             }
 
             const updatedAt = new Date().toISOString();
@@ -729,30 +723,19 @@
             if (nextStatus === "approved") {
                 updatePayload.approved_at = updatedAt;
             }
+            if (nextStatus === "completed") {
+                updatePayload.completed_at = updatedAt;
+            }
 
-            const result = await window.hiraSupabase
+            const updateQuery = window.hiraSupabase
                 .from("material_requests")
                 .update(updatePayload)
                 .eq("id", latestRequest.id)
-                .eq("owner_id", user.id)
-                .select();
-
-            console.debug("Borrow request update response:", {
-                requestId: diagnostics.requestId,
-                data: Array.isArray(result.data)
-                    ? result.data.map(function(row) {
-                        return {
-                            id: row.id,
-                            owner_id: row.owner_id,
-                            requester_id: row.requester_id,
-                            status: row.status,
-                            approved_at: row.approved_at,
-                            updated_at: row.updated_at
-                        };
-                    })
-                    : result.data,
-                error: result.error
-            });
+                .eq(actorColumn, user.id)
+                .eq("status", latestRequest.status);
+            const result = await updateQuery.select(
+                "id, material_id, requester_id, owner_id, status, approved_at, updated_at, completed_at"
+            );
 
             if (result.error) {
                 throw result.error;
@@ -761,41 +744,26 @@
             if (
                 !Array.isArray(result.data)
                 || result.data.length === 0
-                || result.data[0].id !== request.id
-                || result.data[0].owner_id !== user.id
+                || String(result.data[0].id) !== String(request.id)
+                || result.data[0][actorColumn] !== user.id
                 || result.data[0].requester_id !== latestRequest.requester_id
                 || result.data[0].status !== nextStatus
                 || !result.data[0].updated_at
                 || (nextStatus === "approved" && !result.data[0].approved_at)
+                || (nextStatus === "completed" && !result.data[0].completed_at)
             ) {
-                throw new Error("No matching request was updated. Check that you own this request and that the material_requests UPDATE and SELECT policies allow it.");
+                throw new Error("No matching request was updated. Check the transaction-management RLS policies and try again.");
             }
 
-            request.status = nextStatus;
-            request.updated_at = result.data[0].updated_at;
-            if (nextStatus === "approved") {
-                request.approved_at = result.data[0].approved_at;
-            }
-            updateRequestCardStatus(button, nextStatus);
             const refreshed = await loadDashboardRequests();
-            const appearsInBorrowersList = nextStatus !== "approved"
-                || approvedBorrowers.some(function(item) {
-                    return item.id === request.id && item.status === "approved";
-                });
             showDashboardFeedback(
-                refreshed && appearsInBorrowersList
+                refreshed
                     ? "Request " + nextStatus + "."
-                    : nextStatus === "approved" && !appearsInBorrowersList
-                        ? "Request approved in Supabase, but it is not visible in Approved Borrowers. Check the material_requests SELECT policy."
-                        : "Request " + nextStatus + ", but the request lists could not be refreshed.",
-                refreshed && appearsInBorrowersList ? "success" : "error"
+                    : "Request " + nextStatus + ", but the request lists could not be refreshed.",
+                refreshed ? "success" : "error"
             );
         } catch (error) {
-            console.error("Unable to update the borrow request:", {
-                ...diagnostics,
-                nextStatus: nextStatus,
-                error: error
-            });
+            console.error("Unable to update the borrow request:", error);
             showDashboardFeedback("Unable to update this request: " + actionErrorDetails(error, "update this request"), "error");
         } finally {
             updatingRequest = false;
@@ -820,6 +788,14 @@
                 requestId: button ? button.dataset.requestId : null,
                 nextStatus: button ? button.dataset.nextStatus : null
             });
+            if (button) {
+                updateRequestStatus(button);
+            }
+        });
+
+        submittedRequestsList.addEventListener("click", function(event) {
+            const target = event.target instanceof Element ? event.target : null;
+            const button = target ? target.closest('button[data-next-status="cancelled"]') : null;
             if (button) {
                 updateRequestStatus(button);
             }

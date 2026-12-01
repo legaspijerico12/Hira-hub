@@ -9,6 +9,9 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <script>
+        document.body.classList.toggle("dark-mode", localStorage.getItem("hiraHubDarkMode") === "true");
+    </script>
 
     <!-- header & navbar -->
     <header class="header">
@@ -23,7 +26,7 @@
                 <li><a href="index.html">Home</a></li>
                 <li><a href="browse.html">Browse</a></li>
                 <li><a href="services.html" class="active">Services</a></li>
-                <li><a href="dashboard.html">My Dashboard</a></li>
+                <li class="auth-dashboard-item" hidden><a href="dashboard.html" class="auth-dashboard">My Dashboard</a></li>
             </ul>
 
             <div class="nav-actions">
@@ -54,9 +57,7 @@
                 <a href="login.html" class="sign-in-button auth-sign-in">
                     Sign In
                 </a>
-                <a href="dashboard.html" class="sign-in-button auth-account" hidden>
-                    My Account
-                </a>
+                <a href="register.html" class="sign-in-button auth-sign-up">Sign Up</a>
                 <button type="button" class="sign-in-button auth-sign-out" hidden>
                     Sign Out
                 </button>
@@ -79,85 +80,22 @@
                 Offer everyday help or post a service request for fellow students.
             </p>
 
-<!-- service posts feed -->
-            <div class="service-feed">
+            <p id="servicePageMessage" class="service-page-message" role="status" aria-live="polite" hidden></p>
 
-                <!-- offer post -->
-                <article class="service-post">
-                    <div class="service-post-header">
-                        <div class="post-title-group">
-                            <span class="post-type-badge badge-offer">Offering Service</span>
-                            <h3>Black & White / Colored Printing</h3>
-                        </div>
-                        <span class="availability">Available Today</span>
+            <div class="service-columns" id="serviceColumns">
+                <section class="service-section" aria-labelledby="offeringServicesHeading">
+                    <h3 class="service-section-heading" id="offeringServicesHeading">Offering a Service</h3>
+                    <div class="service-feed" id="offeringServiceFeed" aria-live="polite">
+                        <p class="service-empty-state">Loading services...</p>
                     </div>
-                    <p>
-                        Quick printing for handouts, reviewers, and school forms.
-                        Can meet at the main gate or library before 8:00 AM classes.
-                    </p>
-                    <div class="service-post-footer">
-                        <span class="post-meta">Posted by <strong>Kim berly.</strong> • Lg2</span>
-                        <a href="https://m.me" target="_blank" rel="noopener noreferrer" class="button button-outline">Avail Service →</a>
-                    </div>
-                </article>
+                </section>
 
-<!-- request post -->
-                <article class="service-post">
-                    <div class="service-post-header">
-                        <div class="post-title-group">
-                            <span class="post-type-badge badge-request">Looking For Help</span>
-                            <h3>Need 15-Slide Canva Cleanup Before 1:00 PM</h3>
-                        </div>
-                        <span class="availability">Urgent</span>
+                <section class="service-section" aria-labelledby="lookingForHelpHeading">
+                    <h3 class="service-section-heading" id="lookingForHelpHeading">Looking for Help</h3>
+                    <div class="service-feed" id="helpServiceFeed" aria-live="polite">
+                        <p class="service-empty-state">Loading requests...</p>
                     </div>
-                    <p>
-                        Already have all the text and images ready—just need someone to arrange
-                        them into a neat, readable presentation layout for our afternoon report.
-                    </p>
-                    <div class="service-post-footer">
-                        <span class="post-meta">Posted by <strong>Gehlee O.</strong> • Online</span>
-                        <a href="https://m.me" target="_blank" rel="noopener noreferrer" class="button button-primary">Offer Help →</a>
-                    </div>
-                </article>
-
-<!-- offer post -->
-                <article class="service-post">
-                    <div class="service-post-header">
-                        <div class="post-title-group">
-                            <span class="post-type-badge badge-offer">Offering Service</span>
-                            <h3>Document Formatting & PDF Merging</h3>
-                        </div>
-                        <span class="availability">Available</span>
-                    </div>
-                    <p>
-                        I can fix messy Word margins, add automatic page numbers and table of contents,
-                        or combine and compress scanned PDFs for LMS uploads.
-                    </p>
-                    <div class="service-post-footer">
-                        <span class="post-meta">Posted by <strong>Primo O.</strong> • Online</span>
-                        <a href="https://m.me" target="_blank" rel="noopener noreferrer" class="button button-outline">Avail Service →</a>
-                    </div>
-                </article>
-
-<!-- request post -->
-                <article class="service-post">
-                    <div class="service-post-header">
-                        <div class="post-title-group">
-                            <span class="post-type-badge badge-request">Looking For Help</span>
-                            <h3>2x2 ID Picture Formatting & Printing (4 pcs)</h3>
-                        </div>
-                        <span class="availability">Open</span>
-                    </div>
-                    <p>
-                        Looking for someone who can change my photo background to white and print
-                        4 copies of 2x2 ID pictures for clearance forms tomorrow morning.
-                    </p>
-                    <div class="service-post-footer">
-                        <span class="post-meta">Posted by <strong>Hannah S.</strong> • Canteen Area</span>
-                        <a href="https://m.me" target="_blank" rel="noopener noreferrer" class="button button-primary">Offer Help →</a>
-                    </div>
-                </article>
-
+                </section>
             </div>
 
         </section>
@@ -179,23 +117,44 @@
             </div>
 
             <form id="servicePostForm" class="modal-form">
-                <label>Post Type</label>
+                <label for="postType">Post Type</label>
                 <select id="postType" required>
                     <option value="offer">Offering a Service</option>
-                    <option value="request">Requesting Help</option>
+                    <option value="request">Looking for Help</option>
                 </select>
 
-                <label>Title</label>
+                <label for="postTitle">Title</label>
                 <input type="text" id="postTitle" placeholder="e.g., Rush B&W Printing or Need Slide Cleanup" required>
 
-                <label>Details</label>
+                <label for="postDetails">Details</label>
                 <textarea id="postDetails" rows="3" placeholder="Describe what you offer or need, pricing, and schedule..." required></textarea>
 
-                <label>Your Name & Meetup Spot</label>
-                <input type="text" id="postMeta" placeholder="e.g., Alex M. • Main Library / Online" required>
+                <label for="postName">Your Name</label>
+                <input type="text" id="postName" placeholder="e.g., Alex M." required>
 
-                <label>Contact Link (Messenger, IG, or Email)</label>
-                <input type="url" id="postContact" placeholder="https://m.me or mailto:you@email.com" required>
+                <label for="postMeetup">Meetup Spot</label>
+                <input type="text" id="postMeetup" placeholder="e.g., Main Library / Online" required>
+
+                <div id="availabilityField">
+                    <label for="serviceAvailability">Availability</label>
+                    <select id="serviceAvailability" required>
+                        <option value="Available" selected>Available</option>
+                        <option value="Limited Availability">Limited Availability</option>
+                    </select>
+                </div>
+
+                <div id="priorityField" hidden>
+                    <label for="servicePriority">Priority</label>
+                    <select id="servicePriority" disabled>
+                        <option value="Normal" selected>Normal</option>
+                        <option value="Urgent">Urgent</option>
+                    </select>
+                </div>
+
+                <label for="postContact">Contact Link (Messenger, Instagram, or Email)</label>
+                <input type="text" id="postContact" placeholder="https://m.me, https://instagram.com, or you@email.com">
+
+                <p id="serviceFormMessage" class="service-form-message" role="status" aria-live="polite" hidden></p>
 
                 <button type="submit" class="button button-primary" style="width: 100%;">
                     Publish Post
@@ -204,11 +163,49 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="serviceDetailsModal" aria-hidden="true">
+        <section class="modal-box service-details-box" role="dialog" aria-modal="true" aria-labelledby="serviceDetailsTitle">
+            <div class="modal-header">
+                <h3 id="serviceDetailsTitle"></h3>
+                <button type="button" class="close-modal" id="closeServiceDetailsModal" aria-label="Close details">×</button>
+            </div>
+            <div class="service-details-meta">
+                <span class="post-type-badge" id="serviceDetailsType"></span>
+                <span class="service-indicator" id="serviceDetailsIndicator"></span>
+            </div>
+            <p class="service-details-description" id="serviceDetailsDescription"></p>
+            <p class="service-details-line" id="serviceDetailsPoster"></p>
+            <p class="service-details-line" id="serviceDetailsMeetup"></p>
+            <div id="serviceDetailsMessage" class="service-details-message" role="status" aria-live="polite"></div>
+            <div id="serviceDetailsContact"></div>
+        </section>
+    </div>
+
+    <div class="modal-overlay" id="serviceRequestModal" aria-hidden="true">
+        <section class="modal-box service-request-box" role="dialog" aria-modal="true" aria-labelledby="serviceRequestTitle">
+            <div class="modal-header">
+                <h3 id="serviceRequestTitle">Request Service</h3>
+                <button type="button" class="close-modal" id="closeServiceRequestModal" aria-label="Close request form">×</button>
+            </div>
+            <p class="service-request-post-title" id="serviceRequestPostTitle"></p>
+            <p class="service-request-owner" id="serviceRequestOwner"></p>
+            <div id="serviceRequestLoginPrompt" class="service-details-message" hidden></div>
+            <form id="serviceRequestForm" class="modal-form" hidden>
+                <label for="serviceRequestMessage">Your message</label>
+                <textarea id="serviceRequestMessage" rows="4" placeholder="Explain your request or how you can help..." required></textarea>
+                <p id="serviceRequestFormMessage" class="service-form-message" role="status" aria-live="polite" hidden></p>
+                <button type="submit" class="button button-primary" id="submitServiceRequestButton">Submit Request</button>
+            </form>
+        </section>
+    </div>
+
 <!-- js file -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js"></script>
     <script src="auth-navbar.js"></script>
     <script src="script.js"></script>
+    <script src="services.js"></script>
+    <script src="theme.js"></script>
 
 </body>
 </html>

@@ -1,10 +1,11 @@
 (function() {
     const signInLink = document.querySelector(".auth-sign-in");
-    const accountLink = document.querySelector(".auth-account");
+    const signUpLink = document.querySelector(".auth-sign-up");
+    const dashboardNavItem = document.querySelector(".auth-dashboard-item");
     const signOutButton = document.querySelector(".auth-sign-out");
     const statusMessage = document.querySelector(".auth-status");
 
-    if (!signInLink || !accountLink || !signOutButton) {
+    if (!signInLink || !signUpLink || !dashboardNavItem || !signOutButton) {
         console.error("Authentication navbar controls are missing from this page.");
         return;
     }
@@ -19,7 +20,8 @@
     if (!window.hiraSupabase || !window.hiraSupabase.auth) {
         console.error("Supabase authentication is unavailable; showing guest navigation.");
         signInLink.hidden = false;
-        accountLink.hidden = true;
+        signUpLink.hidden = false;
+        dashboardNavItem.hidden = true;
         signOutButton.hidden = true;
         showAuthError("Sign-in services are temporarily unavailable.");
         return;
@@ -41,7 +43,8 @@
     function updateNavbar(session) {
         const signedIn = Boolean(session);
         signInLink.hidden = signedIn;
-        accountLink.hidden = !signedIn;
+        signUpLink.hidden = signedIn;
+        dashboardNavItem.hidden = !signedIn;
         signOutButton.hidden = !signedIn;
         if (statusMessage) {
             statusMessage.textContent = "";

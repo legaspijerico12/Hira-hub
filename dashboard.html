@@ -9,6 +9,9 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <script>
+        document.body.classList.toggle("dark-mode", localStorage.getItem("hiraHubDarkMode") === "true");
+    </script>
 
     <!-- header & navbar -->
     <header class="header">
@@ -23,7 +26,7 @@
                 <li><a href="index.html">Home</a></li>
                 <li><a href="browse.html">Browse</a></li>
                 <li><a href="services.html">Services</a></li>
-                <li><a href="dashboard.html" class="active">My Dashboard</a></li>
+                <li class="auth-dashboard-item" hidden><a href="dashboard.html" class="active auth-dashboard">My Dashboard</a></li>
             </ul>
 
             <div class="nav-actions">
@@ -49,9 +52,7 @@
                 <a href="login.html" class="sign-in-button auth-sign-in">
                     Sign In
                 </a>
-                <a href="dashboard.html" class="sign-in-button auth-account" hidden>
-                    My Account
-                </a>
+                <a href="register.html" class="sign-in-button auth-sign-up">Sign Up</a>
                 <button type="button" class="sign-in-button auth-sign-out" hidden>
                     Sign Out
                 </button>
@@ -147,7 +148,7 @@
                     <div class="material-info">
                         <h3>My Service Requests</h3>
                         <p>View your requested student services.</p>
-                        <span class="availability">0 Requests</span>
+                        <span class="availability" id="myServiceRequestCount">Loading...</span>
                     </div>
                 </a>
 
@@ -170,16 +171,41 @@
                     </section>
 
                     <section class="borrow-request-panel" aria-labelledby="submittedBorrowRequestsHeading">
-                        <h3 id="submittedBorrowRequestsHeading">My Requests</h3>
+                        <h3 id="submittedBorrowRequestsHeading">My Material Requests</h3>
                         <div class="borrow-request-list" id="submittedBorrowRequests" aria-live="polite">
                             <p class="borrow-request-list-message">Loading requests...</p>
                         </div>
                     </section>
 
                     <section class="borrow-request-panel approved-borrowers-panel" aria-labelledby="approvedBorrowersHeading">
-                        <h3 id="approvedBorrowersHeading">Approved Borrowers</h3>
+                        <h3 id="approvedBorrowersHeading">Borrowing History</h3>
                         <div class="borrow-request-list" id="approvedBorrowersList" aria-live="polite">
                             <p class="borrow-request-list-message">Loading approved borrowers...</p>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <section class="service-request-dashboard-section" aria-labelledby="serviceRequestDashboardHeading">
+                <div class="section-heading">
+                    <h2 id="serviceRequestDashboardHeading">Service Requests</h2>
+                    <span class="heading-line"></span>
+                </div>
+
+                <p class="service-request-dashboard-feedback" id="serviceRequestDashboardFeedback" role="status" aria-live="polite" hidden></p>
+
+                <div class="service-request-panels">
+                    <section class="borrow-request-panel" aria-labelledby="receivedServiceRequestsHeading">
+                        <h3 id="receivedServiceRequestsHeading">Requests for My Services</h3>
+                        <div class="borrow-request-list" id="receivedServiceRequests" aria-live="polite">
+                            <p class="borrow-request-list-message">Loading requests...</p>
+                        </div>
+                    </section>
+
+                    <section class="borrow-request-panel" aria-labelledby="submittedServiceRequestsHeading">
+                        <h3 id="submittedServiceRequestsHeading">My Service Requests</h3>
+                        <div class="borrow-request-list" id="submittedServiceRequests" aria-live="polite">
+                            <p class="borrow-request-list-message">Loading requests...</p>
                         </div>
                     </section>
                 </div>
@@ -203,6 +229,8 @@
     <script src="script.js"></script>
     <script src="dashboard-profile.js"></script>
     <script src="material-requests.js"></script>
+    <script src="service-requests.js"></script>
+    <script src="theme.js"></script>
 
 </body>
 </html>

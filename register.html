@@ -8,6 +8,9 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <script>
+        document.body.classList.toggle("dark-mode", localStorage.getItem("hiraHubDarkMode") === "true");
+    </script>
 
     <header class="header">
         <nav class="navbar container">
@@ -19,10 +22,19 @@
                 <li><a href="index.html">Home</a></li>
                 <li><a href="browse.html">Browse</a></li>
                 <li><a href="services.html">Services</a></li>
+                <li class="auth-dashboard-item" hidden><a href="dashboard.html" class="auth-dashboard">My Dashboard</a></li>
             </ul>
             <div class="nav-actions">
+                <label class="theme-switch" for="themeToggle" aria-label="Toggle dark mode">
+                    <input type="checkbox" id="themeToggle">
+                    <span class="slider">
+                        <svg class="moon-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </span>
+                </label>
                 <a href="login.html" class="sign-in-button auth-sign-in">Sign In</a>
-                <a href="dashboard.html" class="sign-in-button auth-account" hidden>My Account</a>
+                <a href="register.html" class="sign-in-button auth-sign-up">Sign Up</a>
                 <button type="button" class="sign-in-button auth-sign-out" hidden>Sign Out</button>
                 <span class="auth-status" role="status" aria-live="polite" hidden></span>
             </div>
@@ -83,6 +95,7 @@
     <script src="supabase.js"></script>
     <script src="auth-navbar.js"></script>
     <script src="register.js"></script>
+    <script src="theme.js"></script>
 
 </body>
 </html>

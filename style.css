@@ -2078,12 +2078,366 @@ body.dark-mode .borrow-request-status.status-rejected {
     background: #7f1d1d;
 }
 
+.borrow-request-status.status-completed {
+    color: #155e75;
+    background: #cffafe;
+}
+
+.borrow-request-status.status-cancelled {
+    color: #475569;
+    background: #e2e8f0;
+}
+
+body.dark-mode .borrow-request-status.status-completed {
+    color: #a5f3fc;
+    background: #164e63;
+}
+
+body.dark-mode .borrow-request-status.status-cancelled {
+    color: #cbd5e1;
+    background: #334155;
+}
+
+.service-request-dashboard-section {
+    margin-top: 2rem;
+}
+
+.service-request-panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.service-request-dashboard-feedback {
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+
+.service-request-dashboard-feedback.success {
+    color: var(--success-text);
+}
+
+.service-request-dashboard-feedback.error {
+    color: #b91c1c;
+}
+
+body.dark-mode .service-request-dashboard-feedback.success {
+    color: var(--primary-400);
+}
+
+body.dark-mode .service-request-dashboard-feedback.error {
+    color: #fca5a5;
+}
+
+.service-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.service-card-actions .button {
+    min-height: 36px;
+    padding: 6px 12px;
+}
+
+.service-delete-button,
+.material-delete-btn {
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+button.borrow-btn.material-delete-btn {
+    border: 1px solid #fecaca;
+    background: #fee2e2;
+}
+
+body.dark-mode .service-delete-button,
+body.dark-mode .material-delete-btn {
+    color: #fecaca;
+    border-color: #7f1d1d;
+    background: #451a1a;
+}
+
+body.dark-mode button.borrow-btn.material-delete-btn {
+    border-color: #7f1d1d;
+    background: #451a1a;
+}
+
+.service-request-box {
+    max-height: min(90vh, 760px);
+    overflow-y: auto;
+}
+
+.service-request-post-title {
+    margin-bottom: 0.35rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.service-request-owner {
+    margin-bottom: 1rem;
+    color: var(--text-muted);
+}
+
+#serviceRequestForm[hidden],
+#serviceRequestLoginPrompt[hidden] {
+    display: none !important;
+}
+
+.service-form-message a {
+    color: var(--primary-700);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+body.dark-mode .service-form-message a {
+    color: var(--primary-400);
+}
+
+.service-page-message.is-error {
+    color: #b91c1c;
+}
+
+body.dark-mode .service-page-message.is-error {
+    color: #fca5a5;
+}
+
 @media (max-width: 760px) {
     .borrow-request-panels {
         grid-template-columns: 1fr;
     }
 
+    .service-request-panels {
+        grid-template-columns: 1fr;
+    }
+
     .borrow-request-panel {
         padding: 14px;
+    }
+}
+
+.auth-dashboard-item[hidden],
+.auth-sign-in[hidden],
+.auth-sign-up[hidden],
+.auth-sign-out[hidden],
+#availabilityField[hidden],
+#priorityField[hidden],
+#serviceFormMessage[hidden],
+#servicePageMessage[hidden] {
+    display: none !important;
+}
+
+.service-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.service-section {
+    min-width: 0;
+}
+
+.service-section-heading {
+    margin: 0 0 1rem;
+    color: var(--text);
+    font-size: 1.25rem;
+}
+
+.service-post {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.service-post-header {
+    align-items: flex-start;
+}
+
+.service-card-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.service-indicator {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    max-width: 100%;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-muted);
+    background: var(--surface-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.service-indicator-availability {
+    color: var(--primary-700);
+    border-color: var(--primary-600);
+    background: var(--accent-soft);
+}
+
+.service-indicator-priority {
+    color: #92400e;
+    border-color: #fbbf24;
+    background: #fef3c7;
+}
+
+body.dark-mode .service-indicator {
+    color: var(--text-muted);
+    background: #172520;
+}
+
+body.dark-mode .service-indicator-availability {
+    color: var(--primary-400);
+    border-color: #397f73;
+    background: #173a33;
+}
+
+body.dark-mode .service-indicator-priority {
+    color: #fde68a;
+    border-color: #92400e;
+    background: #713f12;
+}
+
+.service-empty-state {
+    padding: 1rem;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.service-empty-state.is-error,
+.service-form-message.is-error {
+    color: #b91c1c;
+}
+
+body.dark-mode .service-empty-state.is-error,
+body.dark-mode .service-form-message.is-error {
+    color: #fca5a5;
+}
+
+.service-form-message {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.service-page-message {
+    margin: 0.75rem 0;
+    color: var(--success-text);
+    font-weight: 600;
+}
+
+body.dark-mode .service-page-message {
+    color: var(--primary-400);
+}
+
+.modal-form > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.service-form-message.is-success {
+    color: var(--success-text);
+}
+
+body.dark-mode .service-form-message.is-success {
+    color: var(--primary-400);
+}
+
+.service-details-box {
+    max-height: min(90vh, 760px);
+    overflow-y: auto;
+}
+
+.service-details-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+}
+
+.service-details-description {
+    margin: 1rem 0;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.service-details-line {
+    margin-top: 0.4rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.service-details-message {
+    margin: 1rem 0;
+    color: var(--text-muted);
+}
+
+.service-details-message a {
+    color: var(--primary-700);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+body.dark-mode .service-details-message a {
+    color: var(--primary-400);
+}
+
+.service-contact-link {
+    margin-top: 0.25rem;
+}
+
+.service-details-button {
+    min-height: 38px;
+    white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+    .service-columns {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+
+    .service-post {
+        padding: 1.1rem;
+    }
+
+    .service-post-footer {
+        align-items: stretch;
+    }
+
+    .service-details-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .service-card-actions {
+        width: 100%;
+    }
+
+    .service-card-actions .button {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 420px) {
+    .service-post-header {
+        flex-direction: column;
+    }
+
+    .service-post-footer {
+        flex-direction: column;
     }
 }
