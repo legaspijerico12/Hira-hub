@@ -385,21 +385,33 @@ function createAvailableMaterialCard(material) {
     const info = document.createElement("div");
     info.className = "material-info";
 
+    const header = document.createElement("div");
+    header.className = "material-info-header";
+
     const title = document.createElement("h3");
     title.textContent = typeof material.title === "string" ? material.title : "Untitled material";
-    info.appendChild(title);
+    header.appendChild(title);
+
+    const status = document.createElement("span");
+    status.className = "availability material-availability";
+    status.textContent = "✓ Available";
+    header.appendChild(status);
+    info.appendChild(header);
 
     const category = document.createElement("p");
+    category.className = "material-category";
     category.textContent = "Category: " + (card.dataset.category || "Other");
     info.appendChild(category);
 
     const description = document.createElement("p");
+    description.className = "material-description";
     description.textContent = typeof material.description === "string" && material.description.trim()
         ? material.description.trim()
         : "No description provided.";
     info.appendChild(description);
 
     const pickup = document.createElement("p");
+    pickup.className = "material-pickup";
     pickup.textContent = typeof material.pickup_place === "string" && material.pickup_place.trim()
         ? "Pickup: " + material.pickup_place.trim()
         : "Pickup location not provided.";
@@ -408,41 +420,43 @@ function createAvailableMaterialCard(material) {
     const actions = document.createElement("div");
     actions.className = "card-actions";
 
-    const status = document.createElement("span");
-    status.className = "availability";
-    status.textContent = "✓ Available";
-    actions.appendChild(status);
+    const primaryActions = document.createElement("div");
+    primaryActions.className = "material-primary-actions";
 
     const requestButton = document.createElement("button");
     requestButton.type = "button";
     requestButton.className = "borrow-btn borrow-request-trigger";
     requestButton.dataset.action = "request-borrow";
     requestButton.textContent = "Request to Borrow";
-    actions.appendChild(requestButton);
+    primaryActions.appendChild(requestButton);
+
+    const contactUrl = safeHttpUrl(material.contact_link);
+    if (contactUrl) {
+        const contact = document.createElement("a");
+        contact.className = "borrow-btn material-contact-btn";
+        contact.href = contactUrl;
+        contact.target = "_blank";
+        contact.rel = "noopener noreferrer";
+        contact.textContent = "Contact owner";
+        primaryActions.appendChild(contact);
+    }
+    actions.appendChild(primaryActions);
 
     if (browseUserId && browseUserId === material.user_id) {
+        const deleteActions = document.createElement("div");
+        deleteActions.className = "material-delete-actions";
+
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.className = "borrow-btn material-delete-btn";
         deleteButton.dataset.action = "delete-material";
         deleteButton.dataset.materialId = material.id;
         deleteButton.textContent = "Delete";
-        actions.appendChild(deleteButton);
+        deleteActions.appendChild(deleteButton);
+        actions.appendChild(deleteActions);
     }
 
-    const contactUrl = safeHttpUrl(material.contact_link);
-    if (contactUrl) {
-        const contact = document.createElement("a");
-        contact.className = "borrow-btn";
-        contact.href = contactUrl;
-        contact.target = "_blank";
-        contact.rel = "noopener noreferrer";
-        contact.textContent = "Contact owner";
-        actions.appendChild(contact);
-    }
-
-    info.appendChild(actions);
-    card.append(productImage, info);
+    card.append(productImage, info, actions);
     return card;
 }
 

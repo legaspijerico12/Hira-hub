@@ -877,20 +877,6 @@ input {
         grid-template-columns: 1fr;
     }
 
-    #materialsGrid .material-card {
-        align-items: flex-start;
-    }
-
-    #materialsGrid .product-image {
-        width: 88px;
-        height: 88px;
-    }
-
-    #materialsGrid .card-actions {
-        flex-wrap: wrap;
-        justify-content: flex-start;
-    }
-
     .service-banner {
         grid-column: auto;
     }
@@ -1884,9 +1870,204 @@ button.borrow-btn {
     font: inherit;
 }
 
+#materialsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#materialsGrid .material-card {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+        "image info"
+        "image actions";
+    align-items: center;
+    gap: 0 16px;
+    min-width: 0;
+    min-height: 0;
+    padding: 16px;
+    border-radius: 14px;
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+#materialsGrid .material-card:hover {
+    border-color: var(--primary-600);
+    background: var(--surface-soft);
+    box-shadow: 0 8px 20px rgba(18, 53, 47, 0.08);
+}
+
+#materialsGrid .product-image {
+    grid-area: image;
+    align-self: stretch;
+    width: 132px;
+    height: 132px;
+    min-height: 132px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--accent-lighter);
+}
+
+#materialsGrid .product-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#materialsGrid .material-info {
+    grid-area: info;
+    align-self: end;
+    gap: 0.4rem;
+    overflow-wrap: anywhere;
+}
+
+#materialsGrid .material-info-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+}
+
+#materialsGrid .material-info h3 {
+    min-width: 0;
+    margin: 0;
+    color: var(--text);
+    font-size: 1.05rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+#materialsGrid .material-info p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+#materialsGrid .material-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+#materialsGrid .material-availability {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    border: 1px solid #bbf7d0;
+    border-radius: 999px;
+    color: var(--success-text);
+    background: var(--success-bg);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
 #materialsGrid .card-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+#materialsGrid .material-primary-actions,
+#materialsGrid .material-delete-actions {
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
+}
+
+#materialsGrid .borrow-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 7px 11px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+}
+
+#materialsGrid .borrow-request-trigger {
+    color: #fff;
+    background: var(--primary-800);
+}
+
+#materialsGrid .borrow-request-trigger:hover {
+    background: var(--primary-900);
+}
+
+#materialsGrid .material-contact-btn {
+    color: var(--primary-800);
+    border-color: var(--border);
+    background: var(--surface);
+}
+
+#materialsGrid .material-contact-btn:hover {
+    border-color: var(--primary-600);
+    background: var(--accent-lighter);
+}
+
+#materialsGrid button.borrow-btn.material-delete-btn {
+    min-height: 32px;
+    padding: 5px 9px;
+    border-color: #fecaca;
+    color: #991b1b;
+    background: transparent;
+    font-size: 0.78rem;
+}
+
+body.dark-mode #materialsGrid .material-card {
+    border-color: var(--border);
+    background: #1b2d28;
+}
+
+body.dark-mode #materialsGrid .material-card:hover {
+    border-color: #397f73;
+    background: #244239;
+}
+
+body.dark-mode #materialsGrid .product-image {
+    background: #244239;
+}
+
+body.dark-mode #materialsGrid .material-info h3 {
+    color: var(--text);
+}
+
+body.dark-mode #materialsGrid .material-availability {
+    border-color: #397f73;
+    color: var(--primary-400);
+    background: #173a33;
+}
+
+body.dark-mode #materialsGrid .material-contact-btn {
+    border-color: #397f73;
+    color: var(--primary-400);
+    background: #172520;
+}
+
+body.dark-mode #materialsGrid .material-contact-btn:hover {
+    background: #244239;
+}
+
+body.dark-mode #materialsGrid button.borrow-btn.material-delete-btn {
+    border-color: #7f1d1d;
+    color: #fecaca;
+    background: #451a1a;
 }
 
 .borrow-request-modal {
@@ -2404,6 +2585,45 @@ body.dark-mode .service-details-message a {
 }
 
 @media (max-width: 760px) {
+    #materialsGrid {
+        grid-template-columns: 1fr;
+    }
+
+    #materialsGrid .material-card {
+        grid-template-columns: 96px minmax(0, 1fr);
+        grid-template-areas:
+            "image info"
+            "actions actions";
+        gap: 12px;
+        align-items: start;
+        padding: 14px;
+    }
+
+    #materialsGrid .product-image {
+        align-self: start;
+        width: 96px;
+        height: 96px;
+        min-height: 96px;
+    }
+
+    #materialsGrid .material-info {
+        align-self: start;
+    }
+
+    #materialsGrid .card-actions {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        margin-top: 0;
+    }
+
+    #materialsGrid .material-primary-actions {
+        flex: 1 1 auto;
+    }
+
+    #materialsGrid .material-delete-actions {
+        margin-left: auto;
+    }
+
     .service-columns {
         grid-template-columns: 1fr;
         gap: 2rem;
@@ -2433,6 +2653,27 @@ body.dark-mode .service-details-message a {
 }
 
 @media (max-width: 420px) {
+    #materialsGrid .material-card {
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px;
+    }
+
+    #materialsGrid .product-image {
+        width: 76px;
+        height: 76px;
+        min-height: 76px;
+    }
+
+    #materialsGrid .material-info-header {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    #materialsGrid .material-primary-actions .borrow-btn {
+        flex: 1 1 110px;
+    }
+
     .service-post-header {
         flex-direction: column;
     }
